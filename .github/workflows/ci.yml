@@ -1,0 +1,42 @@
+# Runs the repository check on every pull request and on main.
+name: CI
+
+# Runs the repo's own check. No secrets, no deploy, no AI model.
+# Changes to documentation only are skipped.
+# Change `main` below if the default branch has another name.
+# Remove a file from paths-ignore if a test or the build reads it.
+# If this check is ever made required, a skipped run stays "pending" and blocks that merge.
+on:
+  pull_request:
+    paths-ignore: ['README.md', 'AGENTS.md', 'CLAUDE.md', 'docs/**']
+  push:
+    branches: [main]
+    paths-ignore: ['README.md', 'AGENTS.md', 'CLAUDE.md', 'docs/**']
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels the older run. Runs on main are never cancelled.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    # A stop for hung runs, not the target.
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      # Types, tests and build.
+      - run: npm run check
