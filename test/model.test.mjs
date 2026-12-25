@@ -36,7 +36,7 @@ test('a match by hand keeps the reason there is no product number', () => {
   const [a, b] = views(state);
   merge(state, a.id, b.id, DAY);
   assert.equal(only(state).matches[0].by, 'you');
-  assert.match(only(state).matches[0].note, /no shared product number: a\.example\.com lists 1 \(4006381333931\); b\.example\.com gives none/);
+  assert.match(only(state).matches[0].note, /no shared product number: 1 from a\.example\.com \(4006381333931\); none from b\.example\.com/);
   const other = emptyState();
   importComparison(other, exportComparison(state), DAY);
   assert.deepEqual(only(other).matches.map((m) => m.note), only(state).matches.map((m) => m.note));

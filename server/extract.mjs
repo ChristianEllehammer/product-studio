@@ -55,7 +55,7 @@ function scan(html) {
 
 // Between a specification heading and its table only empty wrappers are expected.
 const WRAPPER = new Set(['div', 'section', 'span', 'br', 'hr']);
-const CARD = /\s(?:class|id|aria-label|data-[a-z-]+)\s*=\s*["'][^"']*(?:card|kort|relat|other|andre|similar|lignende|recommend|anbefal|product|produkt|teaser|tile|slider|carousel)/i;
+const CARD = /\s(?:class|id|aria-label|data-[a-z-]+)\s*=\s*["'][^"']*(?:card|kort|relat|other|andre|similar|lignende|recommend|anbefal|teaser|tile|slider|carousel)/i;
 
 // Headings, and specification rows with the table they sit in: <tr> with a name cell and one value
 // cell, <dt>/<dd> pairs, and the same written with role="row". Other cell counts are not read.
@@ -306,6 +306,7 @@ export function fromText(input, { name, brand, shop, url, date }) {
   const product = emptyProduct(title, clean(brand, 80) || null);
   product.page = url || null;
   product.via = 'paste';
+  product.shop = source.shop;
   product.hints = [...priceHints(text, source), ...factHints(text, source), ...termHints(text, source)];
   return product;
 }

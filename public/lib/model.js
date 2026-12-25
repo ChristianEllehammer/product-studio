@@ -22,7 +22,7 @@ export function validGtin(code) {
 // A 12-digit UPC and its 13-digit form with a leading zero are the same number.
 export const gtinKey = (g) => g.padStart(14, '0');
 export const variantKey = (v) => (v.gtin ? `g:${gtinKey(v.gtin)}` : `v:${(v.colour ?? '').toLowerCase()}|${(v.size ?? '').toLowerCase()}`);
-export const emptyProduct = (name, brand) => ({ name, brand: brand ?? null, mpn: null, page: null, via: null, variants: [], offers: [], facts: {}, terms: [], hints: [] });
+export const emptyProduct = (name, brand) => ({ name, brand: brand ?? null, shop: null, mpn: null, page: null, via: null, variants: [], offers: [], facts: {}, terms: [], hints: [] });
 export const CURRENCIES = ['DKK', 'SEK', 'NOK', 'EUR', 'USD', 'GBP'];
 const TERM_KEYS = new Set(TERMS.map(([k]) => k));
 
@@ -57,8 +57,8 @@ export function describeMatch(a, b) {
   if (shared.length) return { by: 'number', note: `shared product number (GTIN) ${shared[0]}${shared.length > 1 ? ` and ${shared.length - 1} more` : ''}` };
   if (matchProducts(a, b) === 'exact') return { by: 'number', note: `same brand and part number ${a.mpn}` };
   const lists = (p) => {
-    const n = numbers(p), shop = shops(p).join(' and ');
-    return n.length ? `${shop} lists ${n.length} (${n.slice(0, 2).join(', ')}${n.length > 2 ? ', …' : ''})` : `${shop} gives none`;
+    const n = numbers(p), shop = [...new Set(p.listings?.map((l) => l.shop) ?? shops(p))].join(' and ') || 'the other listing';
+    return n.length ? `${n.length} from ${shop} (${n.slice(0, 2).join(', ')}${n.length > 2 ? ', …' : ''})` : `none from ${shop}`;
   };
   return { by: 'you', note: `no shared product number: ${lists(a)}; ${lists(b)}. Matched on brand and name only` };
 }
@@ -83,7 +83,7 @@ export const shops = (p) => [...new Set([...p.offers, ...p.terms, ...p.hints.fil
 function listingsOf(list) {
   const seen = new Map();
   return list.map((l) => {
-    const shop = [...l.offers, ...l.terms, ...l.hints, ...Object.values(l.facts).flat()][0]?.shop ?? (l.page ? new URL(l.page).hostname.replace(/^www\./, '') : 'pasted text');
+    const shop = l.shop ?? [...l.offers, ...l.terms, ...l.hints, ...Object.values(l.facts).flat()][0]?.shop ?? (l.page ? new URL(l.page).hostname.replace(/^www\./, '') : 'pasted text');
     const slug = l.via === 'page' && l.page ? new URL(l.page).pathname.split('/').filter(Boolean).pop() : null;
     let name = slug ? `${shop} …/${slug}` : `${shop === 'pasted text' ? shop : `${shop}, pasted text`} “${l.name}”`;
     seen.set(name, (seen.get(name) ?? 0) + 1);
@@ -229,7 +229,8 @@ export function openHints(p, key, lid) {
 
 // What another page at the same shop has for a term: a suggestion here, never a fact.
 export function sameShop(all, p, at, key) {
-  if (termOf(p, at, key)) return [];
+  // Pasted text with no shop name is nobody's shop, so it has no neighbour there.
+  if (at.shop === 'pasted text' || termOf(p, at, key)) return [];
   const out = new Map();
   for (const other of all) {
     for (const listing of other.listings) {
@@ -328,6 +329,7 @@ const knownKey = (k) => (k === 'price' || FACT_KEYS.has(k) || TERM_KEYS.has(k) ?
 export function cleanProduct(p) {
   if (!p || typeof p !== 'object' || !text(p.name)) return null;
   const out = emptyProduct(text(p.name, 160), text(p.brand, 80));
+  out.shop = text(p.shop, 80);
   out.mpn = text(p.mpn, 60);
   out.page = safeUrl(p.page);
   out.via = ['page', 'paste'].includes(p.via) ? p.via : null;
