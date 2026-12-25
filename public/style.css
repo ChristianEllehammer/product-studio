@@ -124,3 +124,5 @@ summary { cursor: pointer; min-height: 2.75rem; display: list-item; padding-top:
 }
 .pair { border-collapse: collapse; margin-block: .75rem; }
 .pair th, .pair td { text-align: left; padding: .25rem 1rem .25rem 0; }
+/* Stays where it opened when it grows. */
+#add { margin-block: 4vh auto; }

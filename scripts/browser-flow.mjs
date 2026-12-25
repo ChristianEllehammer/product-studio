@@ -166,7 +166,7 @@ async function seeded(options) {
 }
 // Every total is either a plain amount or marked incomplete: no stray characters.
 const checkTotals = async (p) => {
-  for (const t of await p.locator('#ledger .total').allTextContents()) assert.match(t, /^(Incomplete)?[1-9][\d,]* kr|^(Incomplete)?0 kr/, t);
+  for (const t of await p.locator('#ledger .total').allTextContents()) assert.match(t, /^(Out of stock( in size \w+)?)?(Incomplete)?([1-9][\d,]*|0) kr/, t);
   // Each shop term names its shop once, with a space before the value.
   for (const t of await p.locator('#compare .term').allTextContents()) assert.match(t, /^[a-z]+\.dk (?!source)/, t);
 };
@@ -291,6 +291,28 @@ async function mergeFlow(extraA, extraB, { terms = false } = {}) {
 await mergeFlow({}, {});
 await mergeFlow({ shop: 'Cabin', url: 'https://cabin.example.com/a' }, { shop: 'Cabin', url: 'https://cabin.example.com/b' }, { terms: true });
 console.log('merge flows passed');
+
+// ---- a refused page leads to paste; confirming keeps your place; the filter is in the address ----
+{
+  const p = await seeded({});
+  await p.getByRole('button', { name: 'Add product' }).click();
+  await p.getByLabel('Product page address').first().fill('https://127.0.0.1/x');
+  await p.getByRole('button', { name: 'Fetch facts' }).click();
+  await p.locator('#text-form [name=name]').waitFor();
+  assert.match(await p.locator('#add-error').textContent(), /Paste the product text instead/);
+  assert.equal(await p.locator('#text-form [name=url]').inputValue(), 'https://127.0.0.1/x');
+  assert.equal(await p.locator('#add button.primary').textContent(), 'Read pasted text');
+  await p.keyboard.press('Escape');
+  const names = () => p.locator('#ledger h3').allTextContents();
+  const order = await names();
+  await p.locator('#ledger button.confirm').last().click();
+  assert.deepEqual(await names(), order, 'confirming does not move rows');
+  await p.locator('#only-diff').check();
+  const other = await p.context().newPage();
+  await other.goto(p.url());
+  assert.ok(await other.locator('#only-diff').isChecked(), 'the address carries the filter');
+  await p.context().close();
+}
 
 // ---- before: the first alpha from main, given the same products by hand ----
 const alpha = join(work, 'alpha.html');

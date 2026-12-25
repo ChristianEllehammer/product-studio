@@ -23,9 +23,12 @@ function h(tag, props = {}, ...children) {
 const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 const state = read(KEY) ? cleanState(read(KEY)) : emptyState();
 let owned = cleanOwned(read(OWNED)) ?? { name: null, refund: null, returnCost: null, facts: {} };
-let onlyDiff = false;
+let onlyDiff = new URLSearchParams(location.search).has('differences');
 // The products as they are now; rebuilt on every render.
 let products = views(state);
+// The order on screen. Confirming or typing a figure must not move the row you are working on, so
+// the order only changes with the list itself, your pair, or when you ask.
+let order = [];
 
 function say(message) { $('#status').textContent = message; }
 function save() {
@@ -149,6 +152,8 @@ function ledgerRow({ p, swap }) {
       several(p) ? priceList(p, offers) : [offers[0]?.entry && undoButton(offers[0].entry, 'price', p), priceChoices(p, only), typeButton(p, only, offers.length > 0)]));
   }
   const { offer, cost } = swap;
+  // A total for something you cannot buy must say so where the total is.
+  const gone = offer.stock === 'out of stock' && h('b', {}, state.size && offer.sizeConfirmed ? `Out of stock in size ${state.size}` : 'Out of stock');
   const sum = h('dl', { class: 'sum' }, cost.parts.map((part) => h('div', { class: part.amount === null ? 'missing' : '' },
     h('dt', {}, part.label), h('dd', {}, part.amount === null ? (part.why === 'to confirm' ? 'check' : '?') : part.amount < 0 ? `− ${kr(-part.amount)}` : kr(part.amount)))));
   const delivery = termOf(p, offer, 'delivery');
@@ -156,7 +161,7 @@ function ledgerRow({ p, swap }) {
   // Which page and variant the total is for.
   const which = several(p) ? ` · cheapest: ${nameOf(p, offer)}${offer.variant ? `, ${offer.variant}` : ''}` : '';
   return h('li', {}, head,
-    h('p', { class: cost.missing.length ? 'total open' : 'total' }, cost.missing.length > 0 && h('b', {}, 'Incomplete'), h('strong', {}, cost.total < 0 ? `${kr(-cost.total)} back` : kr(cost.total)), h('span', {}, cost.missing.length ? ` without ${cost.missing.join(', ')}` : ' all in')),
+    h('p', { class: cost.missing.length ? 'total open' : 'total' }, gone, cost.missing.length > 0 && h('b', {}, 'Incomplete'), h('strong', {}, cost.total < 0 ? `${kr(-cost.total)} back` : kr(cost.total)), h('span', {}, cost.missing.length ? ` before ${cost.missing.join(', ')}` : ' all in')),
     sum,
     h('div', { class: 'offer' },
       h('p', {}, offer.entry ? 'Your price at ' : `${offer.stock === 'out of stock' ? 'Out of stock' : offer.stock === 'in stock' ? 'In stock' : 'Stock unknown'} at `, sourceLine(offer), which,
@@ -205,8 +210,13 @@ function renderMatches() {
 function render() {
   const focus = document.activeElement?.dataset?.focus;
   products = views(state);
-  const ranked = products.map((p) => ({ p, swap: cheapestSwap(p, state.size, owned, products) }))
+  const sorted = products.map((p) => ({ p, swap: cheapestSwap(p, state.size, owned, products) }))
     .sort((a, b) => compareSwaps(a.swap, b.swap));
+  const byId = new Map(sorted.map((r) => [r.p.id, r]));
+  if (order.length !== byId.size || !order.every((id) => byId.has(id))) order = sorted.map((r) => r.p.id);
+  const ranked = order.map((id) => byId.get(id));
+  // Hidden but still taking its room, so nothing below moves when it appears.
+  $('#resort').style.visibility = ranked.every((r, i) => compareSwaps(r.swap, sorted[i].swap) === 0) ? 'hidden' : 'visible';
   const any = ranked.length > 0;
   $('#empty').hidden = any;
   $('#cost').hidden = $('#facts').hidden = !any;
@@ -280,7 +290,7 @@ $('#edit-form').addEventListener('submit', (event) => {
 async function post(body) {
   const response = await fetch('/api/import', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error ?? 'The import failed.');
+  if (!response.ok) throw Object.assign(new Error(data.error ?? 'The import failed.'), { status: response.status });
   return data;
 }
 async function busy(form, task, errorBox) {
@@ -289,7 +299,16 @@ async function busy(form, task, errorBox) {
   button.disabled = true;
   button.textContent = 'Reading…';
   errorBox.textContent = '';
-  try { await task(); } catch (error) { errorBox.textContent = error.message === 'Failed to fetch' ? 'The local server is not running.' : error.message; } finally { button.disabled = false; button.textContent = label; }
+  try { await task(); } catch (error) {
+    errorBox.textContent = error.message === 'Failed to fetch' ? 'The local server is not running.' : error.message;
+    // A page that cannot be read still has a way in: paste its text, with the address filled in.
+    if (form.id === 'url-form' && error.status === 422) {
+      errorBox.textContent += ' Paste the product text instead.';
+      $('#paste').open = true;
+      $('#text-form').elements.namedItem('url').value = form.elements.namedItem('url').value;
+      $('#text-form').elements.namedItem('name').focus();
+    }
+  } finally { button.disabled = false; button.textContent = label; }
 }
 
 $('#terms-form').addEventListener('submit', (event) => {
@@ -308,7 +327,7 @@ $('#terms-form').addEventListener('submit', (event) => {
 
 // ---------- adding ----------
 
-$('#add-open').addEventListener('click', () => { $('#add-error').textContent = ''; $('#add').showModal(); });
+$('#add-open').addEventListener('click', () => { $('#add-error').textContent = ''; $('#paste-error').textContent = ''; $('#paste').open = false; $('#add').showModal(); const url = $('#url-form').elements.namedItem('url'); url.focus(); url.select(); });
 for (const form of [$('#url-form'), $('#text-form')]) {
   form.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -321,9 +340,16 @@ for (const form of [$('#url-form'), $('#text-form')]) {
       $('#add').close();
       say(message);
       changed();
-    }, $('#add-error'));
+    }, form.id === 'url-form' ? $('#add-error') : $('#paste-error'));
   });
 }
+
+// One main button: the way in that is open.
+$('#paste').addEventListener('toggle', () => {
+  const pasting = $('#paste').open;
+  $('#url-form button').classList.toggle('primary', !pasting);
+  $('#text-form button').classList.toggle('primary', pasting);
+});
 
 // ---------- your pair, export, import ----------
 
@@ -340,13 +366,20 @@ $('#owned-form').addEventListener('input', (event) => {
   const number = (v) => (v === '' || Number(v) < 0 ? null : Number(v));
   Object.assign(owned, { name: f.namedItem('name').value || null, refund: number(f.refund.value), returnCost: number(f.returnCost.value) });
   state.size = f.size.value.trim();
+  order = [];
   changed();
 });
 $('#undo').addEventListener('click', () => {
   if (undoMerge(state)) say('The merge is undone.');
   changed();
 });
-$('#only-diff').addEventListener('change', (e) => { onlyDiff = e.target.checked; render(); });
+$('#resort').addEventListener('click', () => { order = []; render(); $('#cost-title').focus(); say('Sorted by total.'); });
+$('#only-diff').checked = onlyDiff;
+$('#only-diff').addEventListener('change', (e) => {
+  onlyDiff = e.target.checked;
+  history.replaceState(null, '', onlyDiff ? '?differences' : location.pathname);
+  render();
+});
 wide.addEventListener('change', render);
 
 $('#export').addEventListener('click', () => $('#export-dialog').showModal());
@@ -360,6 +393,7 @@ $('#export-save').addEventListener('click', () => {
 });
 
 const usePair = (pair) => {
+  order = [];
   owned = pair.owned ?? { name: null, refund: null, returnCost: null, facts: {} };
   state.size = pair.size;
   fillOwned();

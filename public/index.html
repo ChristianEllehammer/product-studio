@@ -46,8 +46,11 @@
     </section>
 
     <section id="cost" aria-labelledby="cost-title" hidden>
-      <h2 id="cost-title">Swap cost</h2>
-      <p class="quiet">New pair + delivery + sending the old one back − your refund. Complete totals first, then those with a missing part.</p>
+      <div class="section-head">
+        <h2 id="cost-title" tabindex="-1">Swap cost</h2>
+        <button type="button" id="resort" class="mini">Sort by total again</button>
+      </div>
+      <p class="quiet">New pair + delivery + sending the old one back − your refund.</p>
       <ol id="ledger" class="ledger"></ol>
     </section>
 
@@ -69,7 +72,7 @@
       <label>Product page address <input name="url" type="url" required placeholder="https://…"></label>
       <button class="primary">Fetch facts</button>
     </form>
-    <p class="quiet">The local server reads that one page. Some shops refuse; then paste the text.</p>
+    <p class="error" id="add-error" role="alert"></p>
     <details id="paste">
       <summary>Paste text instead</summary>
       <form id="text-form">
@@ -78,10 +81,10 @@
         <label>Shop <input name="shop"></label>
         <label>Page address (optional) <input name="url" type="url"></label>
         <label>Text from the product page <textarea name="text" rows="7" required></textarea></label>
-        <button class="primary">Read pasted text</button>
+        <button>Read pasted text</button>
+        <p class="error" id="paste-error" role="alert"></p>
       </form>
     </details>
-    <p class="error" id="add-error" role="alert"></p>
   </dialog>
 
   <dialog id="edit" aria-labelledby="edit-title">
