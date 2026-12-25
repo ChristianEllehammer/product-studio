@@ -18,7 +18,7 @@ export function validGtin(code) {
 // A 12-digit UPC and its 13-digit form with a leading zero are the same number.
 export const gtinKey = (g) => g.padStart(14, '0');
 export const variantKey = (v) => (v.gtin ? `g:${gtinKey(v.gtin)}` : `v:${(v.colour ?? '').toLowerCase()}|${(v.size ?? '').toLowerCase()}`);
-export const emptyProduct = (name, brand) => ({ id: crypto.randomUUID(), name, brand: brand ?? null, mpn: null, variants: [], offers: [], facts: {}, terms: [] });
+export const emptyProduct = (name, brand) => ({ id: crypto.randomUUID(), name, brand: brand ?? null, mpn: null, variants: [], offers: [], facts: {}, terms: [], matches: [] });
 
 const norm = (s) => (s ?? '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9æø ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const FILLER = new Set(['mens', 'men', 'herre', 'herrebukser', 'bukser', 'pant', 'pants', 'trousers', 'trouser', 'm', 'ms']);
@@ -35,9 +35,27 @@ export function matchProducts(a, b) {
   return x.size && x.size === y.size && [...x].every((w) => y.has(w)) ? 'possible' : 'none';
 }
 
+// Why two listings count as one product: the shared number, or what was missing when you decided.
+export function describeMatch(a, b) {
+  const numbers = (p) => [...new Set(p.variants.filter((v) => validGtin(v.gtin)).map((v) => v.gtin))];
+  const mine = new Set(numbers(a).map(gtinKey));
+  const shared = numbers(b).filter((g) => mine.has(gtinKey(g)));
+  if (shared.length) return { by: 'number', note: `shared product number (GTIN) ${shared[0]}${shared.length > 1 ? ` and ${shared.length - 1} more` : ''}` };
+  if (matchProducts(a, b) === 'exact') return { by: 'number', note: `same brand and part number ${a.mpn}` };
+  const lists = (p) => {
+    const n = numbers(p), shop = shops(p).join(' and ');
+    return n.length ? `${shop} lists ${n.length} (${n.slice(0, 2).join(', ')}${n.length > 2 ? ', …' : ''})` : `${shop} gives none`;
+  };
+  return { by: 'you', note: `no shared product number: ${lists(a)}; ${lists(b)}. Matched on brand and name only` };
+}
+
 const same = (a, b, keys) => keys.every((k) => a[k] === b[k]);
-export function mergeProducts(into, from) {
+export function mergeProducts(into, from, date = null) {
   const out = structuredClone(into);
+  const match = { ...describeMatch(into, from), date };
+  out.matches = [...out.matches, ...from.matches].filter((x) => x.note !== match.note);
+  // A second import of the same page is not a match between two listings.
+  if (from.offers.some((o) => !into.offers.some((i) => i.url === o.url && i.shop === o.shop))) out.matches.push(match);
   out.brand ??= from.brand;
   out.mpn ??= from.mpn;
   for (const v of from.variants) if (!out.variants.some((o) => o.key === v.key)) out.variants.push(v);
@@ -153,6 +171,7 @@ export function cleanProduct(p) {
     const items = list(p.facts?.[key], 12).map(observation).filter(Boolean);
     if (items.length) out.facts[key] = items;
   }
+  out.matches = list(p.matches, 12).filter((x) => text(x.note) && ['number', 'you'].includes(x.by)).map((x) => ({ by: x.by, note: text(x.note, 400), date: /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : null }));
   out.terms = list(p.terms, 60).filter((t) => TERMS.some(([k]) => k === t.key)).map((t) => { const o = observation(t); return o && { key: t.key, ...o, ...(amount(t.over) ? { over: t.over } : {}) }; })
     .filter((t) => t && (t.key === 'returnWindow' || typeof t.value === 'number'));
   return out;

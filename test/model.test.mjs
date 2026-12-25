@@ -23,6 +23,16 @@ test('the same product number from two shops is one product with two offers', ()
   assert.equal(shopOffers(mergeProducts(merged, product('b.example.com', { price: 750 })), '48')[0].price, 750);
 });
 
+test('a match keeps its product number, or the reason there is none', () => {
+  const exact = mergeProducts(product('a.example.com'), product('b.example.com'), '2026-01-03');
+  assert.deepEqual(exact.matches, [{ by: 'number', note: 'shared product number (GTIN) 4006381333931', date: '2026-01-03' }]);
+  const byHand = mergeProducts(product('a.example.com'), product('b.example.com', { gtin: null }), '2026-01-03');
+  assert.equal(byHand.matches[0].by, 'you');
+  assert.match(byHand.matches[0].note, /no shared product number: a\.example\.com lists 1 \(4006381333931\); b\.example\.com gives none/);
+  assert.deepEqual(mergeProducts(byHand, product('b.example.com', { gtin: null })).matches.length, 1);
+  assert.deepEqual(importComparison(exportComparison({ products: [byHand], size: '' })).products[0].matches, byHand.matches);
+});
+
 test('two pages of one shop keep both sets of offers', () => {
   const second = product('a.example.com', { gtin: null, price: 650 });
   second.offers[0].url = second.facts.weight[0].url = 'https://a.example.com/other-colour';

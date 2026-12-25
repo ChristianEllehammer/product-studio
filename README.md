@@ -19,6 +19,7 @@ Choose **Open the trousers example**, or add a product by its page address or by
   limits, every redirect checked again, `robots.txt` honoured. Structured product data (JSON-LD) first.
 - Keeps product, variant (size, colour) and shop offer apart. Listings that share a product number
   become one product with several offers; matching names alone only raise a question.
+  The product number, or why there is none, stays on the product.
 - Shows each fact with its source and date. What no rule finds is shown as unknown; you can add or
   correct it, and it is marked as entered by you.
 - Computes: new price + delivery + sending the old pair back − your refund. Unknown parts are named,
@@ -38,5 +39,5 @@ Choose **Open the trousers example**, or add a product by its page address or by
 
 ## Develop
 
-`npm ci`, then `npm run check`. See [AGENTS.md](AGENTS.md). Screenshots and a walk-through from the
+`npm ci`, then `npm run check`. See [AGENTS.md](AGENTS.md). Screenshots and a recording of the headless
 browser flow are in [docs/evidence](docs/evidence).

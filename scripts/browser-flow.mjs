@@ -77,27 +77,65 @@ if (live) {
 const example = JSON.parse(await readFile(join(root, 'public/example.json'), 'utf8'));
 
 // ---- the decision, recorded at 1440 ----
-const page = await open({ height: 900 });
-let frames = 0;
-const pause = async () => { await page.waitForTimeout(150); await page.screenshot({ path: join(work, `frame-${String(frames++).padStart(2, '0')}.png`) }); };
+// A continuous recording of the headless screen (Chromium's screencast), with a drawn pointer.
+const page = await open({ width: 1280, height: 800 });
+await page.evaluate(() => {
+  const dot = document.createElement('div');
+  dot.style.cssText = 'position:fixed;left:-40px;top:-40px;width:18px;height:18px;margin:-9px;border-radius:50%;background:rgb(230 80 30 / .7);border:2px solid #fff;pointer-events:none;z-index:9999';
+  addEventListener('mousemove', (e) => { (document.querySelector('dialog[open]') ?? document.body).append(dot); dot.style.left = `${e.clientX}px`; dot.style.top = `${e.clientY}px`; }, true);
+});
+const cdp = await page.context().newCDPSession(page);
+const frames = [];
+cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
+  frames.push({ data, at: metadata.timestamp });
+  cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
+});
+await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 85, maxWidth: 1280, maxHeight: 800 });
+const pause = (ms = 900) => page.waitForTimeout(ms);
+const scrollTo = async (locator, block = 'center') => { await locator.evaluate((el, b) => el.scrollIntoView({ behavior: 'smooth', block: b }), block); await pause(800); };
+const click = async (locator) => {
+  await scrollTo(locator);
+  const box = await locator.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 20 });
+  await pause(250);
+  await page.mouse.down(); await page.mouse.up();
+  await pause(600);
+};
+const type = async (label, value) => { await click(page.locator('#owned-form').getByLabel(label)); await page.keyboard.type(value, { delay: 60 }); await pause(400); };
+await page.mouse.move(640, 400);
 await pause();
-await page.getByRole('button', { name: 'Open the trousers example' }).click();
-await page.locator('#ledger li').first().waitFor();
-await fillOwned(page);
-await pause();
-// The two Keb listings share a name but no product number, so the app asks.
-await page.getByRole('button', { name: 'Treat as one' }).click();
-await pause();
-await page.getByLabel('Your size').fill('50');
-await pause();
-await page.locator('#facts').scrollIntoViewIfNeeded();
-await pause();
-await page.getByLabel('Only rows that differ').check();
-await pause();
-const sources = page.getByRole('button', { name: /^Sources differ/ }).first();
-if (await sources.count()) { await sources.click(); await pause(); await pause(); await page.keyboard.press('Escape'); }
-await page.locator('#cost').scrollIntoViewIfNeeded();
-await pause();
+await click(page.getByRole('button', { name: 'Open the trousers example' }));
+await type('Name', 'Old hiking pair (made up)');
+await type('Refund you expect, DKK', '700');
+await type('Cost to send it back, DKK', '49');
+// The two Keb listings share a name but no product number, so the app says why and asks.
+await scrollTo(page.locator('.match'));
+await pause(3000);
+await click(page.getByRole('button', { name: 'Treat as one' }));
+await scrollTo(page.locator('.matched').first());
+await pause(3000);
+await type('Your size', '50');
+await scrollTo(page.locator('#cost'), 'start');
+await pause(2500);
+await click(page.getByLabel('Only rows that differ'));
+await scrollTo(page.locator('#facts'), 'start');
+await pause(2000);
+await click(page.getByRole('button', { name: /^Sources differ/ }).first());
+await pause(2500);
+await click(page.locator('#edit').getByRole('button', { name: 'Close' }));
+await scrollTo(page.locator('#cost'), 'start');
+await pause(2000);
+const stopped = Date.now() / 1000;
+await cdp.send('Page.stopScreencast');
+assert.ok(frames.length > 50, 'the recording has frames');
+const list = [];
+for (const [i, frame] of frames.entries()) {
+  await writeFile(join(work, `frame-${i}.jpg`), Buffer.from(frame.data, 'base64'));
+  list.push(`file 'frame-${i}.jpg'`, `duration ${Math.max(0.001, (frames[i + 1]?.at ?? Math.max(stopped, frame.at + 1)) - frame.at).toFixed(3)}`);
+}
+list.push(`file 'frame-${frames.length - 1}.jpg'`);
+await writeFile(join(work, 'frames.txt'), list.join('\n'));
+console.log(`recorded ${frames.length} frames`);
 const state = await page.evaluate(() => [localStorage.getItem('product-studio/v2'), localStorage.getItem('product-studio/owned')]);
 await page.context().close();
 
@@ -191,7 +229,7 @@ for (const width of [1440, 390]) {
   await sheet.screenshot({ path: join(out, `side-by-side-${width}.png`) });
   await sheet.close();
 }
-execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '2/3', '-i', join(work, 'frame-%02d.png'), '-vf', 'scale=1280:-2,fps=10', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(out, 'decision-flow.mp4')]);
+execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', join(work, 'frames.txt'), '-vf', 'fps=25,scale=trunc(iw/2)*2:trunc(ih/2)*2', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', join(out, 'decision-flow.mp4')]);
 
 await browser.close();
 server.close();

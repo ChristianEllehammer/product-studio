@@ -1,4 +1,4 @@
-import { FACTS, TERMS, addShopTerms, mergeProducts, matchProducts, factOf, termOf, sizesOf, shopOffers, cheapestSwap, deliveryFor, cleanProduct, cleanOwned, exportComparison, importComparison, safeUrl } from './lib/model.js';
+import { FACTS, TERMS, addShopTerms, mergeProducts, matchProducts, describeMatch, factOf, termOf, sizesOf, shopOffers, cheapestSwap, deliveryFor, cleanProduct, cleanOwned, exportComparison, importComparison, safeUrl } from './lib/model.js';
 
 const $ = (s) => document.querySelector(s);
 const KEY = 'product-studio/v2', OWNED = 'product-studio/owned';
@@ -42,7 +42,7 @@ function save() {
 function addProduct(incoming) {
   const twin = state.products.findIndex((p) => matchProducts(p, incoming) === 'exact');
   if (twin >= 0) {
-    state.products[twin] = mergeProducts(state.products[twin], incoming);
+    state.products[twin] = mergeProducts(state.products[twin], incoming, today());
     return `${state.products[twin].name}: same product, now with ${shopOffers(state.products[twin]).length} shop offer(s).`;
   }
   // Terms already read or entered for this shop also cover the new product.
@@ -90,7 +90,8 @@ function ledgerRow({ p, swap }) {
     h('h3', {}, title(p)),
     h('button', { type: 'button', class: 'mini', 'aria-label': `Remove ${title(p)}`, onclick: () => { state.products = state.products.filter((x) => x.id !== p.id); say(`Removed ${title(p)}.`); changed(); $('#add-open').focus(); } }, 'Remove'));
   const listed = sizesOf(p).join(', ');
-  if (!swap) return h('li', {}, head, h('p', { class: 'none' }, h('span', { class: 'unknown' }, state.size && !offers.length ? `No offer in size ${state.size}` : 'No price in DKK recorded'), state.size && listed ? ` · listed sizes: ${listed}` : ''));
+  const matched = p.matches.map((m) => h('p', { class: 'matched' }, `${m.by === 'you' ? 'Treated as one by you' : 'Treated as one automatically'}${m.date ? ` on ${m.date}` : ''}: ${m.note}.`));
+  if (!swap) return h('li', {}, head, matched, h('p', { class: 'none' }, h('span', { class: 'unknown' }, state.size && !offers.length ? `No offer in size ${state.size}` : 'No price in DKK recorded'), state.size && listed ? ` · listed sizes: ${listed}` : ''));
   const elsewhere = shopOffersOrShops(p).filter((s) => p.offers.some((o) => o.shop === s) && !offers.some((o) => o.shop === s));
   const { offer, cost } = swap;
   const sum = h('dl', { class: 'sum' }, cost.parts.map((part) => h('div', { class: part.amount === null ? 'missing' : '' },
@@ -101,7 +102,8 @@ function ledgerRow({ p, swap }) {
     h('p', { class: 'offer' }, `${offer.stock === 'out of stock' ? 'Out of stock' : offer.stock === 'in stock' ? 'In stock' : 'Stock unknown'} at `, sourceLine(offer),
       offer.max > offer.price ? ` · ${kr(offer.price)}–${kr(offer.max)} by size and colour` : '',
       state.size && !offer.sizeConfirmed ? ` · size ${state.size} not confirmed` : ''),
-    (offers.length > 1 || elsewhere.length > 0) && h('ul', { class: 'others', 'aria-label': 'All shops' }, offers.map((o) => h('li', {}, `${o.shop}: ${kr(o.price, o.currency)}${o.max > o.price ? `–${kr(o.max, o.currency)}` : ''}, ${o.stock}${deliveryFor(p, o.shop, o.price) === 0 ? ', free delivery' : ''}`)), elsewhere.map((shop) => h('li', {}, `${shop}: size ${state.size} not listed`))));
+    (offers.length > 1 || elsewhere.length > 0) && h('ul', { class: 'others', 'aria-label': 'All shops' }, offers.map((o) => h('li', {}, `${o.shop}: ${kr(o.price, o.currency)}${o.max > o.price ? `–${kr(o.max, o.currency)}` : ''}, ${o.stock}${deliveryFor(p, o.shop, o.price) === 0 ? ', free delivery' : ''}`)), elsewhere.map((shop) => h('li', {}, `${shop}: size ${state.size} not listed`))),
+    matched);
 }
 
 function renderCompare(products) {
@@ -131,8 +133,9 @@ function renderMatches() {
     if (!state.apart.includes(pair) && matchProducts(a, b) === 'possible') found.push({ a, b, pair });
   }));
   $('#matches').replaceChildren(...found.map(({ a, b, pair }) => h('div', { class: 'match' },
-    h('p', {}, `“${title(a)}” and “${title(b)}” have matching names but no shared product number. Same product?`),
-    h('button', { type: 'button', onclick: () => { state.products = state.products.filter((p) => p.id !== b.id).map((p) => (p.id === a.id ? mergeProducts(a, b) : p)); say('Merged into one product.'); changed(); } }, 'Treat as one'),
+    h('p', {}, `“${title(a)}” and “${title(b)}” have matching names. Same product?`),
+    h('p', { class: 'quiet' }, `There is ${describeMatch(a, b).note.replace('. Matched on brand and name only', '')}.`, FACTS.filter(([k]) => (k === 'material' || k === 'weight') && a.facts[k] && b.facts[k] && factOf(a, k).best.value !== factOf(b, k).best.value).map(([k, label]) => k === 'material' ? ' Material differs.' : ` ${label}: ${factOf(a, k).best.value} against ${factOf(b, k).best.value}.`)),
+    h('button', { type: 'button', onclick: () => { state.products = state.products.filter((p) => p.id !== b.id).map((p) => (p.id === a.id ? mergeProducts(a, b, today()) : p)); say('Merged into one product.'); changed(); } }, 'Treat as one'),
     h('button', { type: 'button', onclick: () => { state.apart.push(pair); changed(); } }, 'Keep apart'))));
 }
 

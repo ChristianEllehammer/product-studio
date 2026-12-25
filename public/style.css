@@ -59,6 +59,8 @@ label.check { display: flex; align-items: center; gap: .5rem; min-height: 2.75re
 .offer, .others { margin: 0; font-size: .875rem; color: var(--secondary); }
 .others { padding-left: 1rem; }
 .none { margin: 0; font-size: .875rem; color: var(--secondary); }
+.matched { margin: 0; font-size: .8125rem; color: var(--secondary); max-width: 66ch; overflow-wrap: anywhere; }
+.match .quiet { flex-basis: 100%; margin: 0; }
 
 .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; }
 .scroll { overflow-x: auto; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); }
@@ -101,11 +103,12 @@ summary { cursor: pointer; min-height: 2.75rem; display: list-item; padding-top:
   .sum { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .none { grid-column: 2 / -1; }
   .yours { grid-template-columns: 15rem 1fr; align-items: center; }
-  .ledger > li { grid-template-columns: 18rem 12rem 1fr; grid-template-areas: "who total sum" "who total offer" "who total others"; }
+  .ledger > li { grid-template-columns: 18rem 12rem 1fr; grid-template-areas: "who total sum" "who total offer" "who total others" "who total matched"; }
   .who { grid-area: who; flex-direction: column; justify-content: start; }
   .total { grid-area: total; }
   .total span { display: block; }
   .sum { grid-area: sum; }
   .offer { grid-area: offer; }
   .others { grid-area: others; }
+  .matched { grid-area: matched; }
 }
