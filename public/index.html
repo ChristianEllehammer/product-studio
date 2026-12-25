@@ -47,7 +47,7 @@
 
     <section id="cost" aria-labelledby="cost-title" hidden>
       <h2 id="cost-title">Swap cost</h2>
-      <p class="quiet">New pair + delivery + sending the old one back − your refund. Complete totals first, then those with unknown parts.</p>
+      <p class="quiet">New pair + delivery + sending the old one back − your refund. Complete totals first, then those with a missing part.</p>
       <ol id="ledger" class="ledger"></ol>
     </section>
 
@@ -59,7 +59,7 @@
       <div id="compare"></div>
     </section>
 
-    <p class="foot quiet">Facts are what the source said on the date shown. Check size, price and terms at the shop before buying. No shop pays for a place here.</p>
+    <p class="foot quiet">A fact comes from the page's product data, a specification row or you. A sentence marked “check” counts nowhere until you confirm it. Check size, price and terms at the shop before buying. No shop pays for a place here.</p>
   </main>
 
   <dialog id="add" aria-labelledby="add-title">
@@ -90,6 +90,7 @@
     <ul id="edit-sources" class="sources"></ul>
     <form id="edit-form">
       <label><span id="edit-label">Your value</span> <input name="value" required autocomplete="off"></label>
+      <label id="edit-currency">Currency <select name="currency"><option value="">Choose</option><option>DKK</option><option>SEK</option><option>NOK</option><option>EUR</option><option>USD</option><option>GBP</option></select></label>
       <label id="edit-url">Where you read it (address, optional) <input name="url" type="url"></label>
       <button class="primary">Save</button>
     </form>

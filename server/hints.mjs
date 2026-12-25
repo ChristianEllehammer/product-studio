@@ -1,0 +1,143 @@
+// Running text is never a fact. Here it only becomes a hint: the sentence, where it is, and at
+// most a suggestion that the user can confirm with one press. No rule tries to understand
+// denials, conditions or comparisons: the person reading the sentence does that.
+import { NUMBER, parseAmount } from '../public/lib/numbers.js';
+
+const MAX = 195, PER_KEY = 3;
+
+// Sentences, with a lone label ("Vægt") or a lone answer ("Nej") kept beside its neighbour.
+export function sentences(text) {
+  const out = [];
+  let held = '';
+  for (const raw of text.split(/(?<=[.!?])(?<!(?<!\p{L})(?:ca|str|approx|inkl|ekskl)\.)\s+(?=[\p{Lu}\d"“])|\n+|\s*[|•·]\s*/u)) {
+    const part = raw.replace(/\s+/g, ' ').trim();
+    if (!part) continue;
+    if (!held && part.length < 8 && out.length && /^(nej|no|ja|yes|ikke|false|true|none)\b/i.test(part)) { out[out.length - 1] += ` ${part}`; continue; }
+    held = held ? `${held} ${part}` : part;
+    // A short piece without a full stop is a label or a question: its answer follows.
+    if (held.length >= 25 || /[.!]$|\?\s*(?:nej|no|ja|yes)\b.{0,6}$/i.test(held)) { out.push(held); held = ''; }
+  }
+  if (held) out.push(held);
+  return out;
+}
+
+// The sentence, or the part of a long one around what matched. Always under 200 characters.
+function quote(sentence, at) {
+  if (sentence.length <= MAX) return sentence;
+  const start = Math.max(0, Math.min(at - 90, sentence.length - MAX + 2));
+  return `${start ? '…' : ''}${sentence.slice(start, start + MAX - 2)}…`;
+}
+
+const FIBRE = '(?:polyester|polyamide?|nylon|bomuld|cotton|elast[ha]?ane?|elastan|uld|wool|lyocell|viskose|spandex)';
+const PART = `\\d{1,3}(?:[.,]\\d)?\\s?%\\s?(?:(?:genanvendt|recycled|økologisk|organic)\\s)?${FIBRE}(?:\\s?\\((?:genanvendt|recycled|økologisk|organic)\\))?`;
+const FACT_TOPICS = {
+  material: new RegExp(`${PART}(?:\\s?(?:,|\\+|og|and|/)?\\s?${PART})*`, 'iu'),
+  weight: /(?:vægt|weight)[^\d]{0,20}\d{2,4}\s?(?:g|gram|grams)(?!\p{L})/iu,
+  waterproof: /(?:vandsøjle\p{L}*|water ?column)(?:[^\d]{0,12}\d[\d .,]{2,7}\s?mm)?|\p{L}*(?:vandtæt|waterproof)\p{L}*|vandafvisende|water[- ](?:repellent|resistant)|DWR/iu,
+  stretch: /(?:(?:4-vejs|firevejs|4-way|four-way)[- ]?)?\p{L}*(?:stretch|stræk)\p{L}*/iu,
+  ventilation: /ventilation(?:slynlås|såbning)\p{L}*|ventilation zips?|vent(?:ilation)? zippers?|pit zips?|ventilation\p{L}*/iu,
+  pockets: /(?<![\p{L}\d])(?:\d{1,2}|en|et|to|tre|fire|fem|seks|syv|otte|one|two|three|four|five|six|seven|eight)\s(?:\p{L}+\s){0,2}?\p{L}*(?:lommer?|pockets?)(?!\p{L})/iu,
+  fit: /(?:regular|slim|relaxed|comfort|loose|athletic|straight)[- ]fit/iu,
+};
+// The suggestion is the page's own words (or the figure in them), never an interpretation.
+function suggestion(key, sentence, found) {
+  if (key === 'weight') return found.match(/\d{2,4}\s?(?:g|gram|grams)$/i)[0].replace(/\s?(grams|gram|g)$/i, ' g');
+  if (key === 'waterproof') return found.match(/\d[\d .,]{2,7}\s?mm/i)?.[0] ?? found;
+  if (key === 'pockets') return [...sentence.matchAll(new RegExp(FACT_TOPICS.pockets.source, 'giu'))].map((m) => m[0]).join(', ');
+  return found;
+}
+
+export function factHints(text, source) {
+  const list = sentences(text), out = [];
+  for (const [key, topic] of Object.entries(FACT_TOPICS)) {
+    const seen = new Set();
+    for (const sentence of list) {
+      const m = sentence.match(topic);
+      if (!m) continue;
+      const shown = quote(sentence, m.index);
+      if (seen.has(shown)) continue;
+      seen.add(shown);
+      out.push(hint(key, shown, suggestion(key, sentence, m[0]).slice(0, 120), source));
+      if (seen.size === PER_KEY) break;
+    }
+  }
+  return out;
+}
+
+const hint = (key, sentence, value, source, extra = {}) => ({ id: crypto.randomUUID(), key, sentence, value, ...extra, ...source, confirmed: null });
+
+const CODES = { kr: null, ',-': null, dkk: 'DKK', sek: 'SEK', nok: 'NOK', eur: 'EUR', '€': 'EUR', usd: 'USD', $: 'USD', gbp: 'GBP', '£': 'GBP' };
+const BEFORE = 'DKK|SEK|NOK|EUR|USD|GBP|kr\\.|€|£|\\$', AFTER = 'kr\\.?(?!\\p{L})|,-|(?:DKK|SEK|NOK|EUR|USD|GBP)(?!\\p{L})|€|£';
+// Every amount written with a currency, as written. "kr" alone does not say which krone.
+export function amounts(sentence) {
+  const money = new RegExp(`(?<!\\p{L})(${BEFORE})\\s?(${NUMBER})(?!\\d)|(?<![\\d.,])(${NUMBER})\\s?(${AFTER})`, 'giu');
+  return [...sentence.matchAll(money)].flatMap((m) => {
+    const value = parseAmount(m[2] ?? m[3]);
+    const code = (m[1] ?? m[4]).toLowerCase().replace(/^kr\.$/, 'kr');
+    return value === null ? [] : [{ value, currency: CODES[code] ?? null, at: m.index }];
+  });
+}
+
+const FOREIGN = /€|£|\$|(?<!\p{L})(eur|sek|nok|usd|gbp)(?!\p{L})/iu;
+const FREE = /(?<!\p{L})(gratis|fri|free)(?!\p{L})/iu;
+
+// Possible figures for a fee. A foreign currency or a threshold we cannot read gives none.
+function feeChoices(sentence) {
+  if (FOREIGN.test(sentence)) return [];
+  const choices = [];
+  const limit = sentence.match(new RegExp(`(?<!\\p{L})(?:over|above|mindst)\\s+(?:DKK\\s?|kr\\.?\\s?)?(${NUMBER})(?!\\d)`, 'iu'));
+  const over = limit ? parseAmount(limit[1]) : null;
+  if (FREE.test(sentence)) {
+    if (over !== null && over > 0) choices.push({ value: 0, over });
+    else if (!/(?<!\p{L})(over|above|mindst)(?!\p{L})/iu.test(sentence)) choices.push({ value: 0 });
+  }
+  for (const a of amounts(sentence)) if (a.value !== over && !choices.some((c) => c.value === a.value)) choices.push({ value: a.value });
+  return choices.slice(0, 3);
+}
+
+// "Free" has to stand near "return" before free returns are even suggested.
+const FREE_RETURN = /(?<!\p{L})(?:gratis|fri|free)(?!\p{L}).{0,30}retur|retur\p{L}*.{0,20}(?<!\p{L})(?:gratis|fri|free)(?!\p{L})/iu;
+const TERM_TOPICS = {
+  returnWindow: (s) => /retur|return|fortrydelsesret/iu.test(s) && windowChoices(s).length > 0,
+  returnCost: (s) => FREE_RETURN.test(s) || (/retur|return/iu.test(s) && (/gebyr|fee/iu.test(s) || amounts(s).length > 0)),
+  delivery: (s) => /(?<!retur)(?:fragt|levering)|(?<!return )(?:shipping|delivery)/iu.test(s) && (FREE.test(s) || amounts(s).length > 0),
+};
+function windowChoices(sentence) {
+  const found = [...sentence.matchAll(/(?<!\d|\d-)(\d{1,3})[ -]?(?:dage?s?|days?)(?!\p{L})/giu)].map((m) => ({ value: `${m[1]} days` }));
+  for (const m of sentence.matchAll(/(?<!\d)\d{1,2}[./]\d{1,2}[./]\d{2,4}/g)) found.push({ value: `until ${m[0]}` });
+  return found.slice(0, 2);
+}
+
+export function termHints(text, source) {
+  const list = sentences(text), out = [];
+  for (const [key, matches] of Object.entries(TERM_TOPICS)) {
+    const seen = new Set();
+    for (const sentence of list) {
+      if (!matches(sentence)) continue;
+      const at = Math.max(0, sentence.search(/retur|return|fragt|levering|shipping|delivery|fortrydelse/iu));
+      const shown = quote(sentence, at);
+      if (seen.has(shown)) continue;
+      seen.add(shown);
+      // A threshold in a sentence about returns usually belongs to delivery, so it is left out.
+      const choices = key === 'returnWindow' ? windowChoices(shown) : key === 'delivery' ? feeChoices(shown) : feeChoices(shown).map(({ value }) => ({ value }));
+      for (const c of choices.length ? choices : [{ value: null }]) out.push(hint(key, shown, c.value, source, c.over ? { over: c.over } : {}));
+      if (seen.size === PER_KEY) break;
+    }
+  }
+  return out;
+}
+
+// Amounts in pasted text are offered as choices for the price. None is chosen here.
+export function priceHints(text, source) {
+  const out = [], seen = new Set();
+  for (const sentence of sentences(text)) {
+    for (const a of amounts(sentence)) {
+      const id = `${a.value} ${a.currency}`;
+      if (a.value <= 0 || a.value >= 1_000_000 || seen.has(id)) continue;
+      seen.add(id);
+      out.push(hint('price', quote(sentence, a.at), a.value, source, { currency: a.currency }));
+      if (out.length === 6) return out;
+    }
+  }
+  return out;
+}

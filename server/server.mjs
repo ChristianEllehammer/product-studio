@@ -42,7 +42,7 @@ export function createServer({ fetchPage = createFetcher(), today = () => new Da
       const page = await fetchPage(str(body.url));
       if (str(body.shop)) {
         if (shopName(page.url) !== str(body.shop)) throw new ExtractError(`That page is not on ${str(body.shop)}.`);
-        return send(200, { terms: await runExtract('termsFromHtml', [page.html, page.url, today()]) });
+        return send(200, { hints: await runExtract('termsFromHtml', [page.html, page.url, today()]) });
       }
       return send(200, { product: await runExtract('fromHtml', [page.html, page.url, today()]) });
     } catch (error) {

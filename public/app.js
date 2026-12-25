@@ -1,7 +1,7 @@
-import { FACTS, TERMS, addShopTerms, addProduct, mergePair, undoMerge, canUndo, uniqueIds, compareSwaps, matchProducts, describeMatch, factOf, termOf, sizesOf, shopOffers, cheapestSwap, deliveryFor, cleanProduct, cleanOwned, exportComparison, importComparison, safeUrl } from './lib/model.js';
+import { FACTS, TERMS, addShopTerms, addShopHints, addProduct, mergePair, undoMerge, canUndo, confirmHint, openHints, shops, uniqueIds, compareSwaps, matchProducts, describeMatch, factOf, termOf, sizesOf, shopOffers, cheapestSwap, deliveryFor, cleanProduct, cleanOwned, exportComparison, importComparison, safeUrl } from './lib/model.js';
 
 const $ = (s) => document.querySelector(s);
-const KEY = 'product-studio/v2', OWNED = 'product-studio/owned';
+const KEY = 'product-studio/v3', OWNED = 'product-studio/owned';
 const today = () => new Date().toISOString().slice(0, 10);
 const kr = (n, currency = 'DKK') => `${Math.round(n).toLocaleString('en-GB')} ${currency === 'DKK' ? 'kr' : currency ?? ''}`;
 const wide = matchMedia('(min-width: 900px)');
@@ -19,11 +19,16 @@ function h(tag, props = {}, ...children) {
   return el;
 }
 
+function restoreUndo(undo) {
+  const originals = (Array.isArray(undo?.originals) ? undo.originals : []).map(cleanProduct).filter(Boolean);
+  const merged = cleanProduct(undo?.merged);
+  return originals.length === 2 && merged ? { originals, merged } : null;
+}
 const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 const stored = read(KEY) ?? {};
 const state = {
   products: uniqueIds((Array.isArray(stored.products) ? stored.products : []).map(cleanProduct).filter(Boolean)),
-  undo: stored.undo?.originals && stored.undo.merged ? stored.undo : null,
+  undo: restoreUndo(stored.undo),
   size: typeof stored.size === 'string' ? stored.size : '',
   apart: Array.isArray(stored.apart) ? stored.apart : [],
   owned: cleanOwned(read(OWNED)) ?? { name: null, refund: null, returnCost: null, facts: {} },
@@ -48,33 +53,77 @@ function add(incoming) {
 // ---------- rendering ----------
 
 const title = (p) => [p.brand, p.name].filter(Boolean).join(' ');
-const sourceLine = (o) => h('span', { class: 'src' }, safeUrl(o.url) ? h('a', { href: safeUrl(o.url), target: '_blank', rel: 'noopener noreferrer' }, o.shop) : o.shop, o.date ? ` · ${o.date}` : '', o.via === 'entered by you' ? ' · entered by you' : '');
+const FROM = { 'structured data': 'structured data', 'specification row': 'specification row', 'entered by you': 'entered by you' };
+const sourceLine = (o, name = o.shop) => h('span', { class: 'src' }, safeUrl(o.url) ? h('a', { href: safeUrl(o.url), target: '_blank', rel: 'noopener noreferrer' }, name) : name, o.date ? ` · ${o.date}` : '', o.confirmed ? ` · confirmed by you ${o.confirmed.date}` : FROM[o.via] ? ` · ${FROM[o.via]}` : '');
+
+// What a confirm button says is exactly what pressing it records.
+const hintValue = (hint) => {
+  // A choice always names the currency it will record: "kr" in a text does not say which.
+  const money = (n, currency) => `${n.toLocaleString('en-GB')} ${currency}`;
+  if (hint.key === 'price') return money(hint.value, hint.currency ?? 'DKK');
+  if (hint.key === 'delivery' || hint.key === 'returnCost') return hint.value === 0 ? (hint.over ? `free over ${money(hint.over, 'DKK')}` : 'free') : money(hint.value, 'DKK');
+  return `“${hint.value}”`;
+};
+// The whole wording is in the sentence above and in the button's name; the face stays short.
+const shortened = (s) => (s.length > 26 ? `${s.slice(0, 22).trimEnd()}…”` : s);
+function setHint(p, hint, on, currency) {
+  if (!confirmHint(state.products, p.id, hint.id, on ? today() : null, currency ?? (hint.key === 'price' ? 'DKK' : null))) return;
+  say(on ? 'Confirmed by you.' : 'Confirmation taken back.');
+  changed();
+  document.querySelector(`[data-focus="${CSS.escape(`${on ? 'undo' : 'confirm'}:${hint.id}`)}"]`)?.focus();
+}
+const confirmButton = (p, hint, what) => hint.value !== null && h('button', { type: 'button', class: 'confirm', 'data-focus': `confirm:${hint.id}`, 'aria-label': `Confirm ${hintValue(hint)} as ${what} for ${title(p)}`, onclick: () => setHint(p, hint, true) }, hint.key === 'price' ? `Use ${hintValue(hint)}` : `Confirm ${shortened(hintValue(hint))}`);
+const undoButton = (p, hintId, what) => h('button', { type: 'button', class: 'mini', 'data-focus': `undo:${hintId}`, 'aria-label': `Take back your confirmation of ${what} for ${title(p)}`, onclick: () => setHint(p, p.hints.find((x) => x.id === hintId), false) }, 'Undo');
+// A sentence from the page: shown with its source, never counted until you confirm it.
+const hintBlock = (p, hint, what, lead = 'check') => h('div', { class: 'hint' },
+  h('span', { class: 'check-mark' }, lead), ' ', h('q', {}, hint.sentence), ' ', sourceLine(hint), confirmButton(p, hint, what));
 
 function factCell(p, key, label) {
   const { best, differs } = factOf(p, key);
+  const waiting = openHints(p, key);
+  // Beside a fact, only a sentence with a different figure is worth showing at once.
+  const figure = (v) => String(v).replace(/\D/g, '');
+  const other = best && (key === 'weight' || key === 'waterproof') ? waiting.find((x) => figure(x.value) && !figure(best.value).startsWith(figure(x.value))) : null;
+  const shown = best ? other : waiting[0];
+  const rest = waiting.length - (shown ? 1 : 0);
   return h('div', { class: 'fact' },
-    best ? h('span', { class: 'value' }, String(best.value)) : h('span', { class: 'unknown' }, 'unknown'),
+    best ? h('span', { class: 'value' }, String(best.value)) : !shown && h('span', { class: 'unknown' }, 'unknown'),
     best && sourceLine(best),
-    h('button', { type: 'button', class: differs ? 'mini differs' : 'mini', 'data-focus': `${p.id}:${key}`, 'aria-label': `${differs ? 'Sources differ. ' : ''}${best ? 'Check or correct' : 'Add'} ${label} for ${title(p)}`, onclick: () => openEdit(p.id, key, label) }, differs ? 'Sources differ' : best ? 'Edit' : 'Add'));
+    best?.hint && undoButton(p, best.hint, label),
+    shown && hintBlock(p, shown, label, best ? 'page also says' : 'check'),
+    h('button', { type: 'button', class: differs ? 'mini differs' : 'mini', 'data-focus': `${p.id}:${key}`, 'aria-label': `${differs ? 'Sources differ. ' : ''}${best || waiting.length ? 'Check or correct' : 'Add'} ${label} for ${title(p)}`, onclick: () => openEdit(p.id, key, label) }, differs ? 'Sources differ' : rest > 0 ? `${rest} more to check` : best || shown ? 'Edit' : 'Add'));
 }
 
+const termText = (key, term) => (key === 'returnWindow' ? term.value : term.value === 0 ? (term.over ? `free over ${kr(term.over)}` : 'free') : kr(term.value));
+// Sentences suggesting something else than the term that counts.
+const conflicting = (p, key, shop, term) => openHints(p, key, shop).filter((x) => x.value !== null && (x.value !== term.value || (x.over ?? 0) !== (term.over ?? 0)));
 function termCell(p, key, label) {
-  return h('div', { class: 'fact' }, shopOffersOrShops(p).map((shop) => {
+  return h('div', { class: 'fact' }, shops(p).map((shop) => {
     const term = termOf(p, shop, key);
-    const shown = !term ? null : key === 'returnWindow' ? term.value : term.value === 0 ? (term.over ? `free over ${kr(term.over)}` : 'free') : kr(term.value);
+    const waiting = openHints(p, key, shop);
+    const shown = term ? conflicting(p, key, shop, term)[0] : waiting[0];
+    const rest = waiting.length - (shown ? 1 : 0);
     return h('div', { class: 'term' }, h('span', { class: 'shop' }, shop), ' ',
-      shown === null ? h('span', { class: 'unknown' }, 'unknown') : h('span', { class: 'value' }, shown),
-      term && sourceLine(term),
-      h('button', { type: 'button', class: 'mini', 'data-focus': `${p.id}:${key}:${shop}`, 'aria-label': `${term ? 'Check or correct' : 'Add'} ${label} at ${shop} for ${title(p)}`, onclick: () => openEdit(p.id, key, label, shop) }, term ? 'Edit' : 'Add'));
+      term ? h('span', { class: 'value' }, termText(key, term)) : !shown && h('span', { class: 'unknown' }, 'unknown'),
+      term && h('span', {}, ' ', sourceLine(term, 'source')),
+      term?.hint && undoButton(p, term.hint, label),
+      shown && hintBlock(p, shown, `${label} at ${shop}`, term ? 'page also says' : 'check'),
+      h('button', { type: 'button', class: 'mini', 'data-focus': `${p.id}:${key}:${shop}`, 'aria-label': `${term || waiting.length ? 'Check or correct' : 'Add'} ${label} at ${shop} for ${title(p)}`, onclick: () => openEdit(p.id, key, label, shop) }, rest > 0 ? `${rest} more to check` : term || shown ? 'Edit' : 'Add'));
   }));
 }
-const shopOffersOrShops = (p) => [...new Set([...p.offers, ...p.terms].map((o) => o.shop))];
 
 function ownedCell(key, label) {
   const value = state.owned.facts[key];
   return h('div', { class: 'fact' },
     value ? h('span', { class: 'value' }, value) : h('span', { class: 'unknown' }, 'not entered'),
     h('button', { type: 'button', class: 'mini', 'data-focus': `owned:${key}`, 'aria-label': `${value ? 'Change' : 'Add'} ${label} for your pair`, onclick: () => openEdit(null, key, label) }, value ? 'Edit' : 'Add'));
+}
+
+// No price yet: the amounts found in the pasted text are choices, and you can type one instead.
+function priceChoices(p) {
+  const choices = openHints(p, 'price');
+  return h('div', { class: 'choices' }, choices.map((hint) => hintBlock(p, hint, 'the price', 'amount found')),
+    h('button', { type: 'button', class: 'mini', 'data-focus': `${p.id}:price`, 'aria-label': `Type the price for ${title(p)}`, onclick: () => openEdit(p.id, 'price', 'Price', p.hints[0]?.shop ?? shops(p)[0]) }, 'Type the price'));
 }
 
 function ledgerRow({ p, swap }) {
@@ -84,25 +133,35 @@ function ledgerRow({ p, swap }) {
     h('button', { type: 'button', class: 'mini', 'aria-label': `Remove ${title(p)}`, onclick: () => { state.products = state.products.filter((x) => x.id !== p.id); say(`Removed ${title(p)}.`); changed(); $('#add-open').focus(); } }, 'Remove'));
   const listed = sizesOf(p).join(', ');
   const matched = p.matches.map((m) => h('p', { class: 'matched' }, `${m.by === 'you' ? 'Treated as one by you' : 'Treated as one automatically'}${m.date ? ` on ${m.date}` : ''}: ${m.note}.`));
-  if (!swap) return h('li', {}, head, matched, h('p', { class: 'none' }, h('span', { class: 'unknown' }, state.size && !offers.length ? `No offer in size ${state.size}` : 'No price in DKK recorded'), state.size && listed ? ` · listed sizes: ${listed}` : ''));
-  const elsewhere = shopOffersOrShops(p).filter((s) => p.offers.some((o) => o.shop === s) && !offers.some((o) => o.shop === s));
+  const all = offers.length > 1 && h('ul', { class: 'others', 'aria-label': 'All prices' }, offers.map((o) => h('li', {}, `${o.shop}: ${kr(o.price, o.currency)}${o.max > o.price ? `–${kr(o.max, o.currency)}` : ''}, ${o.stock}${deliveryFor(p, o.shop, o.price) === 0 ? ', free delivery' : ''}`)));
+  if (!swap) {
+    const why = state.size && !offers.length && sizesOf(p).length ? `No offer in size ${state.size}` : offers.length ? `Price in ${offers[0].currency ?? 'an unstated currency'}; totals need DKK` : 'No price yet';
+    return h('li', {}, head, matched, h('div', { class: 'none' }, h('p', {}, h('span', { class: 'unknown' }, why), state.size && listed ? ` · listed sizes: ${listed}` : ''), all, !offers.length && !listed && priceChoices(p)));
+  }
+  const elsewhere = shops(p).filter((s) => p.offers.some((o) => o.shop === s) && !offers.some((o) => o.shop === s));
   const { offer, cost } = swap;
   const sum = h('dl', { class: 'sum' }, cost.parts.map((part) => h('div', { class: part.amount === null ? 'missing' : '' },
-    h('dt', {}, part.label), h('dd', {}, part.amount === null ? '?' : part.amount < 0 ? `− ${kr(-part.amount)}` : kr(part.amount)))));
+    h('dt', {}, part.label), h('dd', {}, part.amount === null ? (part.why === 'to confirm' ? 'check' : '?') : part.amount < 0 ? `− ${kr(-part.amount)}` : kr(part.amount)))));
+  const delivery = termOf(p, offer.shop, 'delivery');
+  const pending = delivery ? conflicting(p, 'delivery', offer.shop, delivery)[0] : openHints(p, 'delivery', offer.shop).find((x) => x.value !== null);
   return h('li', {}, head,
     h('p', { class: cost.missing.length ? 'total open' : 'total' }, cost.missing.length > 0 && h('b', {}, 'Incomplete'), h('strong', {}, cost.total < 0 ? `${kr(-cost.total)} back` : kr(cost.total)), h('span', {}, cost.missing.length ? ` without ${cost.missing.join(', ')}` : ' all in')),
     sum,
-    h('p', { class: 'offer' }, `${offer.stock === 'out of stock' ? 'Out of stock' : offer.stock === 'in stock' ? 'In stock' : 'Stock unknown'} at `, sourceLine(offer),
-      offer.max > offer.price ? ` · ${kr(offer.price)}–${kr(offer.max)} by size and colour` : '',
-      state.size && !offer.sizeConfirmed ? ` · size ${state.size} not confirmed` : ''),
-    (offers.length > 1 || elsewhere.length > 0) && h('ul', { class: 'others', 'aria-label': 'All shops' }, offers.map((o) => h('li', {}, `${o.shop}: ${kr(o.price, o.currency)}${o.max > o.price ? `–${kr(o.max, o.currency)}` : ''}, ${o.stock}${deliveryFor(p, o.shop, o.price) === 0 ? ', free delivery' : ''}`)), elsewhere.map((shop) => h('li', {}, `${shop}: size ${state.size} not listed`))),
+    h('div', { class: 'offer' },
+      h('p', {}, `${offer.stock === 'out of stock' ? 'Out of stock' : offer.stock === 'in stock' ? 'In stock' : 'Stock unknown'} at `, sourceLine(offer),
+        offer.max > offer.price ? ` · ${kr(offer.price)}–${kr(offer.max)} by size and colour` : '',
+        state.size && !offer.sizeConfirmed ? ` · size ${state.size} not confirmed` : '',
+        offer.hint && ' · ', offer.hint && undoButton(p, offer.hint, 'the price')),
+      delivery && h('p', {}, `Delivery ${termText('delivery', delivery)}: `, sourceLine(delivery, 'source'), delivery.hint && undoButton(p, delivery.hint, 'delivery')),
+      pending && hintBlock(p, pending, `delivery at ${offer.shop}`, delivery ? 'page also says' : 'delivery, check')),
+    (all || elsewhere.length > 0) && h('div', { class: 'more' }, all, elsewhere.length > 0 && h('ul', { class: 'others' }, elsewhere.map((shop) => h('li', {}, `${shop}: size ${state.size} not listed`)))),
     matched);
 }
 
 function renderCompare(products) {
   const rows = [
     ...FACTS.map(([key, label]) => ({ label, values: products.map((p) => factOf(p, key).best?.value), own: state.owned.facts[key], cell: (p) => factCell(p, key, label), ownCell: () => ownedCell(key, label) })),
-    ...TERMS.map(([key, label]) => ({ label, values: products.map((p) => JSON.stringify(shopOffersOrShops(p).map((s) => termOf(p, s, key)?.value ?? null))), cell: (p) => termCell(p, key, label), ownCell: () => h('span', { class: 'quiet' }, '—') })),
+    ...TERMS.map(([key, label]) => ({ label, values: products.map((p) => { const found = shops(p).map((s) => termOf(p, s, key)?.value); return found.length && found.every((v) => v !== undefined) ? JSON.stringify(found) : undefined; }), cell: (p) => termCell(p, key, label), ownCell: () => h('span', { class: 'quiet' }, '—') })),
   ].filter((r) => {
     if (!state.onlyDiff) return true;
     const values = [...r.values, ...(r.own ? [r.own] : [])];
@@ -153,24 +212,40 @@ function changed() { save(); render(); }
 let editing = null;
 function openEdit(id, key, label, shop) {
   const p = state.products.find((x) => x.id === id);
-  editing = { id, key, shop };
+  editing = { id, key, shop, label };
   $('#edit-title').textContent = `${label}${shop ? ` at ${shop}` : ''} · ${p ? title(p) : 'your pair'}`;
-  const list = !p ? [] : shop ? p.terms.filter((t) => t.key === key && t.shop === shop) : p.facts[key] ?? [];
-  $('#edit-sources').replaceChildren(...list.map((o) => h('li', {}, h('strong', {}, String(o.value)), ' ', sourceLine(o), o.found ? h('span', { class: 'quiet' }, ` · matched “${o.found}” in ${o.via}`) : '')));
-  const money = key === 'returnCost' || key === 'delivery';
+  listSources();
+  const money = key === 'returnCost' || key === 'delivery' || key === 'price';
   const input = $('#edit-form').elements.value;
   $('#edit-form').reset();
   input.type = money ? 'number' : 'text';
-  if (money) input.min = '0'; else input.removeAttribute('min');
+  if (money) { input.min = '0'; input.step = '0.01'; } else input.removeAttribute('min');
   input.value = p ? '' : state.owned.facts[key] ?? '';
   input.required = Boolean(p);
-  $('#edit-label').textContent = money ? 'Your figure, DKK' : p ? 'Your value' : 'Value (empty to clear)';
-  $('#edit-url').hidden = !p;
-  $('#terms-form').hidden = !shop;
+  $('#edit-label').textContent = key === 'price' ? 'Your price' : money ? 'Your figure, DKK' : p ? 'Your value' : 'Value (empty to clear)';
+  $('#edit-currency').hidden = key !== 'price';
+  $('#edit-form').elements.currency.required = key === 'price';
+  $('#edit-url').hidden = !p || key === 'price';
+  $('#terms-form').hidden = !shop || key === 'price';
   $('#terms-form').reset();
   $('#edit-error').textContent = '';
-  $('#edit').showModal();
+  if (!$('#edit').open) $('#edit').showModal();
   input.focus();
+}
+// Every source for this value: facts, and sentences to confirm or take back.
+function listSources() {
+  const { id, key, shop } = editing;
+  const p = state.products.find((x) => x.id === id);
+  if (!p) return $('#edit-sources').replaceChildren();
+  const facts = key === 'price' ? [] : shop ? p.terms.filter((t) => t.key === key && t.shop === shop) : p.facts[key] ?? [];
+  const hints = p.hints.filter((x) => x.key === key && (!shop || key === 'price' || x.shop === shop));
+  const act = (hint, on) => { setHint(p, hint, on); listSources(); $('#edit').querySelector(`[data-focus="${CSS.escape(`${on ? 'undo' : 'confirm'}:${hint.id}`)}"]`)?.focus(); };
+  $('#edit-sources').replaceChildren(
+    ...facts.map((o) => h('li', {}, h('strong', {}, String(o.value)), ' ', sourceLine(o))),
+    ...hints.map((x) => h('li', {}, x.confirmed ? h('strong', {}, `${hintValue(x)} `) : h('span', { class: 'check-mark' }, 'check '), h('q', {}, x.sentence), ' ', sourceLine(x),
+      x.confirmed
+        ? h('button', { type: 'button', class: 'mini', 'data-focus': `undo:${x.id}`, onclick: () => act(x, false) }, 'Undo')
+        : x.value !== null && h('button', { type: 'button', class: 'confirm', 'data-focus': `confirm:${x.id}`, onclick: () => act(x, true) }, x.key === 'price' ? `Use ${hintValue(x)}` : `Confirm ${hintValue(x)}`))));
 }
 
 $('#edit-form').addEventListener('submit', (event) => {
@@ -181,9 +256,17 @@ $('#edit-form').addEventListener('submit', (event) => {
     if (value) state.owned.facts[key] = value.slice(0, 200); else delete state.owned.facts[key];
   } else {
     const p = state.products.find((x) => x.id === id);
-    const note = { value: shop && key !== 'returnWindow' ? Number(value) : value, found: null, via: 'entered by you', shop: shop ?? 'you', url: safeUrl(event.target.elements.url.value), date: today() };
-    if (shop) addShopTerms(state.products, shop, [{ key, ...note }]);
-    else p.facts[key] = [...(p.facts[key] ?? []).filter((o) => o.via !== 'entered by you'), note];
+    const url = safeUrl(event.target.elements.url.value);
+    if (key === 'price') {
+      // A typed price is a confirmed choice of your own, so it can be taken back like the others.
+      const hint = { id: crypto.randomUUID(), key, sentence: 'Price typed by you', value: Number(value), currency: event.target.elements.currency.value, shop, url: p.hints.find((x) => x.shop === shop)?.url ?? null, date: today(), confirmed: null };
+      p.hints.push(hint);
+      confirmHint(state.products, id, hint.id, today());
+    } else {
+      const note = { value: shop && key !== 'returnWindow' ? Number(value) : value, found: null, via: 'entered by you', shop: shop ?? 'you', url, date: today() };
+      if (shop) addShopTerms(state.products, shop, [{ key, ...note }]);
+      else p.facts[key] = [...(p.facts[key] ?? []).filter((o) => o.via !== 'entered by you'), note];
+    }
   }
   $('#edit').close();
   say('Saved.');
@@ -209,12 +292,12 @@ $('#terms-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const form = event.target, { shop } = editing;
   busy(form, async () => {
-    const { terms } = await post({ url: form.elements.url.value, shop });
-    const keys = new Set(terms.map((t) => t.key));
-    addShopTerms(state.products, shop, terms);
-    $('#edit').close();
-    say(`Read from ${shop}: ${TERMS.filter(([k]) => keys.has(k)).map(([, l]) => l.toLowerCase()).join(', ')}.`);
+    const { hints } = await post({ url: form.elements.url.value, shop });
+    const keys = new Set(hints.map((t) => t.key));
+    addShopHints(state.products, shop, hints);
     changed();
+    listSources();
+    say(`Sentences to check from ${shop}: ${TERMS.filter(([k]) => keys.has(k)).map(([, l]) => l.toLowerCase()).join(', ')}.`);
   }, $('#edit-error'));
 });
 

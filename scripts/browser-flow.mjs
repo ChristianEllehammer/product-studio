@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from '../server/server.mjs';
+import { trimForExample } from './trim-example.mjs';
 
 const live = process.argv.includes('--live');
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -59,17 +60,18 @@ if (live) {
     'https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109',
   ]) await addByUrl(page, url);
   // RevolutionRace states the return cost on its returns page, not on the product page.
-  await page.getByRole('button', { name: /Add Cost to return at revolutionrace\.dk/ }).first().click();
+  await page.getByRole('button', { name: /Cost to return at revolutionrace\.dk/ }).last().click();
   await page.locator('#terms-form input').fill('https://www.revolutionrace.dk/kundeservice/returnering-ombytning-produktreklamationer');
   await page.getByRole('button', { name: 'Fetch terms' }).click();
-  await page.waitForFunction(() => !document.querySelector('#edit').open || document.querySelector('#edit-error').textContent);
+  await page.waitForFunction(() => document.querySelector('#status').textContent.startsWith('Sentences to check') || document.querySelector('#edit-error').textContent);
   console.log('returns page:', (await page.locator('#edit-error').textContent()) || (await status(page)));
+  await page.keyboard.press('Escape');
   const data = await page.evaluate(async () => {
     const { exportComparison } = await import('/lib/model.js');
-    return exportComparison(JSON.parse(localStorage.getItem('product-studio/v2')));
+    return exportComparison(JSON.parse(localStorage.getItem('product-studio/v3')));
   });
   data.size = '';
-  await writeFile(join(root, 'public/example.json'), JSON.stringify(data, null, 1) + '\n');
+  await writeFile(join(root, 'public/example.json'), JSON.stringify(trimForExample(data), null, 1) + '\n');
   for (const p of data.products) console.log(`${p.brand} | ${p.name} | ${[...new Set(p.offers.map((o) => o.shop))]} | facts: ${Object.entries(p.facts).map(([k, v]) => `${k}=${v[0].value}`).join('; ')}`);
   await page.context().close();
 }
@@ -117,10 +119,26 @@ await pause(3000);
 await type('Your size', '50');
 await scrollTo(page.locator('#cost'), 'start');
 await pause(2500);
+const nordwand = page.locator('#ledger > li', { hasText: 'Nordwand' });
+assert.match(await nordwand.locator('.total').textContent(), /Incomplete.*delivery \(to confirm\)/);
+// Hint one: the shop's sentence about delivery. One press, and the total is complete.
+await scrollTo(nordwand.locator('.hint').first());
+await pause(3000);
+await click(nordwand.getByRole('button', { name: /^Confirm free over 800 DKK/ }));
+assert.match(await nordwand.locator('.total').textContent(), /all in/);
+await scrollTo(nordwand);
+await pause(2500);
+// Hint two: what the page says about stretch.
+await scrollTo(page.locator('#facts'), 'start');
+await pause(2000);
+await click(page.locator('#compare').getByRole('button', { name: /^Confirm .* as Stretch for RevolutionRace Nordwand/ }).first());
+await pause(2500);
+await scrollTo(page.locator('#cost'), 'start');
+await pause(1500);
 await click(page.getByLabel('Only rows that differ'));
 await scrollTo(page.locator('#facts'), 'start');
 await pause(2000);
-await click(page.getByRole('button', { name: /^Sources differ/ }).first());
+await click(page.locator('#compare').getByRole('button', { name: /^Check or correct Weight for Fjällräven Keb/ }));
 await pause(2500);
 await click(page.locator('#edit').getByRole('button', { name: 'Close' }));
 await scrollTo(page.locator('#cost'), 'start');
@@ -136,12 +154,12 @@ for (const [i, frame] of frames.entries()) {
 list.push(`file 'frame-${frames.length - 1}.jpg'`);
 await writeFile(join(work, 'frames.txt'), list.join('\n'));
 console.log(`recorded ${frames.length} frames`);
-const state = await page.evaluate(() => [localStorage.getItem('product-studio/v2'), localStorage.getItem('product-studio/owned')]);
+const state = await page.evaluate(() => [localStorage.getItem('product-studio/v3'), localStorage.getItem('product-studio/owned')]);
 await page.context().close();
 
 async function seeded(options) {
   const p = await open(options);
-  await p.evaluate(([a, b]) => { localStorage.setItem('product-studio/v2', a); localStorage.setItem('product-studio/owned', b); }, state);
+  await p.evaluate(([a, b]) => { localStorage.setItem('product-studio/v3', a); localStorage.setItem('product-studio/owned', b); }, state);
   await p.reload();
   await p.locator('#ledger li').first().waitFor();
   return p;
@@ -149,6 +167,8 @@ async function seeded(options) {
 // Every total is either a plain amount or marked incomplete: no stray characters.
 const checkTotals = async (p) => {
   for (const t of await p.locator('#ledger .total').allTextContents()) assert.match(t, /^(Incomplete)?[1-9][\d,]* kr|^(Incomplete)?0 kr/, t);
+  // Each shop term names its shop once, with a space before the value.
+  for (const t of await p.locator('#compare .term').allTextContents()) assert.match(t, /^[a-z]+\.dk (?!source)/, t);
 };
 const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
@@ -182,6 +202,11 @@ await k.keyboard.press('Tab');
 await k.keyboard.press('Enter');
 await k.waitForFunction(() => !document.querySelector('#add').open);
 assert.equal(await count(), before + 1);
+// Pasted text set no price: the amount is offered, and one press uses it.
+const made = k.locator('#ledger > li', { hasText: 'Made-up Pant' });
+assert.match(await made.textContent(), /No price yet/);
+await made.getByRole('button', { name: /^Confirm 500 DKK as the price/ }).press('Enter');
+assert.match(await made.locator('.total').textContent(), /kr/);
 await k.getByRole('button', { name: 'Add Fit for Made-up Pant' }).focus();
 await k.keyboard.press('Enter');
 await k.keyboard.type('Loose fit');
@@ -210,10 +235,54 @@ await fresh.getByLabel('Your size').fill('50');
 assert.equal(await fresh.locator('#ledger').textContent(), ledger, 'import gives the same comparison');
 await fresh.context().close();
 
+// ---- merging, clicked through: nothing is lost, and undo survives an edit and a reload ----
+async function paste(p, name, text, extra = {}) {
+  await p.getByRole('button', { name: 'Add product' }).click();
+  if (!(await p.locator('#paste').evaluate((d) => d.open))) await p.locator('#paste summary').click();
+  for (const [field, value] of Object.entries({ name, brand: 'Northpeak', ...extra, text })) await p.locator(`#text-form [name=${field}]`).fill(value);
+  await p.getByRole('button', { name: 'Read pasted text' }).click();
+  await p.waitForFunction(() => !document.querySelector('#add').open);
+}
+async function mergeFlow(extraA, extraB, { terms = false } = {}) {
+  const m = await open({ width: 1280, height: 900 });
+  const rows = m.locator('#ledger > li');
+  await paste(m, 'Ridge Trousers', 'Material: 100% nylon. Price 500 kr', extraA);
+  await m.getByRole('button', { name: /^Confirm 500 DKK as the price/ }).click();
+  if (terms) {
+    // Listing A states a term for its shop before B exists, so B inherits it.
+    await m.locator('#compare').getByRole('button', { name: /^Add Delivery cost at Cabin/ }).click();
+    await m.locator('#edit-form [name=value]').fill('39');
+    await m.getByRole('button', { name: 'Save' }).click();
+  }
+  await paste(m, 'Ridge Trousers', 'Material: 100% polyester. Price 450 kr', extraB);
+  await m.getByRole('button', { name: /^Confirm 450 DKK as the price/ }).click();
+  await m.getByRole('button', { name: 'Treat as one' }).click();
+  assert.equal(await rows.count(), 1);
+  const both = await rows.first().textContent();
+  assert.match(both, extraA.url ? /450 kr–500 kr|450 kr.*500/ : /450 kr.*500|450 kr–500 kr/, both);
+  await m.locator('#compare').getByRole('button', { name: /Material for/ }).last().click();
+  const sentences = await m.locator('#edit-sources').textContent();
+  assert.match(sentences, /100% nylon/); assert.match(sentences, /100% polyester/);
+  await m.keyboard.press('Escape');
+  await m.locator('#compare').getByRole('button', { name: /^Add Fit for Northpeak/ }).first().click();
+  await m.locator('#edit-form [name=value]').fill('Loose fit');
+  await m.getByRole('button', { name: 'Save' }).click();
+  await m.reload();
+  await m.getByRole('button', { name: 'Undo the last merge' }).click();
+  assert.equal(await rows.count(), 2, 'both listings are back');
+  const after = await m.locator('#ledger').textContent();
+  assert.match(after, /500 kr/); assert.match(after, /450 kr/);
+  assert.match(await m.locator('#compare').textContent(), /Loose fit/, 'the edit is kept');
+  await m.context().close();
+}
+await mergeFlow({}, {});
+await mergeFlow({ shop: 'Cabin', url: 'https://cabin.example.com/a' }, { shop: 'Cabin', url: 'https://cabin.example.com/b' }, { terms: true });
+console.log('merge flows passed');
+
 // ---- before: the first alpha from main, given the same products by hand ----
 const alpha = join(work, 'alpha.html');
 await writeFile(alpha, execFileSync('git', ['show', 'main:index.html'], { cwd: root }));
-const items = example.products.map((p) => ({ id: p.id, name: p.name, brand: p.brand, url: p.offers[0].url, price: Math.min(...p.offers.map((o) => o.price)), owned: false, selected: true, specs: Object.fromEntries(Object.entries(p.facts).map(([key, v]) => [key, String(v[0].value)])) }));
+const items = example.products.map((p) => ({ id: p.id, name: p.name, brand: p.brand, url: p.offers[0].url, price: Math.min(...p.offers.map((o) => o.price)), owned: false, selected: true, specs: Object.fromEntries([...p.hints.filter((h) => !['price', 'returnWindow', 'returnCost', 'delivery'].includes(h.key)).reverse().map((h) => [h.key, String(h.value)]), ...Object.entries(p.facts).map(([key, v]) => [key, String(v[0].value)])]) }));
 for (const width of [1440, 390]) {
   const context = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 900 } });
   const p = await context.newPage();

@@ -45,6 +45,6 @@ test('import refuses other sites and reports fetch refusals', async (t) => {
 test('pasted text is read without any fetch', async (t) => {
   const call = await start(t, async () => assert.fail('no fetch expected'));
   const res = await call('/api/import', { method: 'POST', headers: json, body: JSON.stringify({ text: '100% nylon 500 kr', name: 'Pant', url: '' }) });
-  assert.equal(JSON.parse(res.data).product.offers[0].price, 500);
+  assert.deepEqual([JSON.parse(res.data).product.offers, JSON.parse(res.data).product.hints.find((h) => h.key === 'price').value], [[], 500]);
   assert.equal((await call('/api/import', { method: 'POST', headers: json, body: JSON.stringify({ text: 'x', name: 'Pant', url: 'http://a.example.com' }) })).status, 422);
 });

@@ -16,7 +16,7 @@ It does not run the browser flow: `npm run test:browser` needs a Playwright Chro
 
 ## Structure
 
-- `server`: safe fetching (`safefetch.mjs`), fact extraction (`extract.mjs`), local server.
+- `server`: safe fetching (`safefetch.mjs`), facts (`extract.mjs`), sentences to check (`hints.mjs`), local server.
 - `public`: the app; `lib/model.js` holds product, variant, offer, merge and cost rules.
 - `test`: `node --test`, made-up pages only, no network beyond the local machine.
 
@@ -27,7 +27,9 @@ It does not run the browser flow: `npm run test:browser` needs a Playwright Chro
 - `vercel.json` turns off Git-triggered deployments, so a push or merge never changes the hosted
   site. Keep it unless the owner decides to deploy.
 - Store facts with source address and date. No copied descriptions, product photos or shop logos.
-- A fact that no rule finds stays unknown. Never fill one by guessing.
+- A fact comes only from structured data (JSON-LD, a specification row) or from the user. Running
+  text only becomes a sentence to check (`server/hints.mjs`). Never add phrase rules that try to
+  understand prose, and never let a hint into a total, ranking or comparison.
 - Fetch politely: keep the robots.txt check and the spacing. A shop that refuses is a limit, not
   something to work around.
 - Changes to `safefetch.mjs` need an attack-case test.

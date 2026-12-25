@@ -18,7 +18,9 @@ export function validGtin(code) {
 // A 12-digit UPC and its 13-digit form with a leading zero are the same number.
 export const gtinKey = (g) => g.padStart(14, '0');
 export const variantKey = (v) => (v.gtin ? `g:${gtinKey(v.gtin)}` : `v:${(v.colour ?? '').toLowerCase()}|${(v.size ?? '').toLowerCase()}`);
-export const emptyProduct = (name, brand) => ({ id: crypto.randomUUID(), name, brand: brand ?? null, mpn: null, variants: [], offers: [], facts: {}, terms: [], matches: [] });
+export const emptyProduct = (name, brand) => ({ id: crypto.randomUUID(), name, brand: brand ?? null, mpn: null, variants: [], offers: [], facts: {}, terms: [], hints: [], matches: [] });
+export const CURRENCIES = ['DKK', 'SEK', 'NOK', 'EUR', 'USD', 'GBP'];
+const TERM_KEYS = new Set(TERMS.map(([k]) => k));
 
 const norm = (s) => (s ?? '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9æø ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const GENDERS = { men: ['men', 'mens', 'herre', 'herrer', 'herrebukser', 'm', 'ms'], women: ['women', 'womens', 'dame', 'damer', 'damebukser', 'kvinder', 'w', 'ws'] };
@@ -33,11 +35,12 @@ export function matchProducts(a, b) {
   const mine = new Set(a.variants.filter((v) => validGtin(v.gtin)).map((v) => gtinKey(v.gtin)));
   if (b.variants.some((v) => validGtin(v.gtin) && mine.has(gtinKey(v.gtin)))) return 'exact';
   const brands = a.brand && b.brand && norm(a.brand) === norm(b.brand);
-  const mpn = (p) => (p.mpn ?? '').replace(/\s+/g, '').toLowerCase();
-  if (brands && mpn(a) && mpn(a) === mpn(b)) return 'exact';
   if (a.brand && b.brand && !brands) return 'none';
+  // A part number is often shared by the men's and women's model.
   const men = genderOf(a), other = genderOf(b);
   if (men && other && men !== other) return 'none';
+  const mpn = (p) => (p.mpn ?? '').replace(/\s+/g, '').toLowerCase();
+  if (brands && mpn(a) && mpn(a) === mpn(b)) return 'exact';
   const x = words(a), y = words(b);
   return x.size && x.size === y.size && [...x].every((w) => y.has(w)) ? 'possible' : 'none';
 }
@@ -56,52 +59,110 @@ export function describeMatch(a, b) {
   return { by: 'you', note: `no shared product number: ${lists(a)}; ${lists(b)}. Matched on brand and name only` };
 }
 
-const same = (a, b, keys) => keys.every((k) => a[k] === b[k]);
+// Stable text for comparing two records whatever order their fields are in.
+const canon = (v) => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort()) : x));
+const hintKey = (h) => canon([h.key, h.shop, h.url, h.sentence, h.value, h.over ?? null, h.currency ?? null]);
+// The same shop sentence, on whichever of the shop's pages it was read.
+const termWords = (h) => canon([h.key, h.shop, h.sentence, h.value, h.over ?? null]);
+const union = (a, b, key = canon) => {
+  const seen = new Map(a.map((x) => [key(x), x]));
+  for (const x of b) if (!seen.has(key(x)) || (x.confirmed && !seen.get(key(x)).confirmed)) seen.set(key(x), x);
+  return [...seen.values()].map((x) => structuredClone(x));
+};
+
+// A merge keeps every offer, fact, term and hint, each with its own source.
 export function mergeProducts(into, from, date = null) {
   const out = structuredClone(into);
   const match = { ...describeMatch(into, from), date };
   out.matches = [...out.matches, ...from.matches].filter((x) => x.note !== match.note);
   // A second import of the same page is not a match between two listings.
-  if (from.offers.some((o) => !into.offers.some((i) => i.url === o.url && i.shop === o.shop))) out.matches.push(match);
+  if (!from.offers.length || from.offers.some((o) => o.url === null || !into.offers.some((i) => i.url === o.url && i.shop === o.shop))) out.matches.push(match);
   out.brand ??= from.brand;
   out.mpn ??= from.mpn;
-  for (const v of from.variants) if (!out.variants.some((o) => o.key === v.key)) out.variants.push(v);
-  // Importing the same page again replaces what it said before. Other pages of that shop stay.
-  const page = (o) => o.url ?? o.shop;
-  const pages = new Set([...from.offers, ...from.terms, ...Object.values(from.facts).flat()].map(page));
-  out.offers = [...out.offers.filter((o) => !pages.has(page(o))), ...from.offers];
-  out.terms = [...out.terms.filter((o) => !pages.has(page(o)) || o.via === 'entered by you'), ...from.terms];
+  out.variants = union(out.variants, from.variants, (v) => v.key);
+  out.offers = union(out.offers, from.offers);
+  out.terms = union(out.terms, from.terms);
+  out.hints = union(out.hints, from.hints, hintKey);
   for (const [key] of FACTS) {
-    const kept = (out.facts[key] ?? []).filter((o) => !pages.has(page(o)) || o.via === 'entered by you');
-    const list = [...kept, ...(from.facts[key] ?? []).filter((n) => !kept.some((o) => same(o, n, ['shop', 'value', 'via'])))];
+    const list = union(out.facts[key] ?? [], from.facts[key] ?? [], (o) => canon([o.shop, o.url, o.value, o.via]));
     if (list.length) out.facts[key] = list;
   }
   return out;
 }
 
+// The addresses a record was itself read from. Shop terms it only inherited do not count.
+const pagesOf = (p) => new Set([...p.offers, ...Object.values(p.facts).flat(), ...p.hints.filter((h) => !TERM_KEYS.has(h.key))].map((o) => o.url).filter(Boolean));
+
+// Reading a page again replaces what it said before; what you typed or confirmed stays.
+function refresh(old, incoming) {
+  const pages = pagesOf(incoming);
+  const stays = (o) => !pages.has(o.url) || o.via === 'entered by you';
+  const confirmed = new Map(old.hints.filter((h) => h.confirmed).map((h) => [hintKey(h), h.confirmed]));
+  const out = structuredClone(old);
+  out.offers = out.offers.filter(stays);
+  out.terms = out.terms.filter(stays);
+  out.hints = out.hints.filter(stays);
+  for (const [key, list] of Object.entries(out.facts)) out.facts[key] = list.filter(stays);
+  const merged = mergeProducts(out, incoming);
+  merged.matches = old.matches;
+  merged.hints = merged.hints.map((h) => (confirmed.has(hintKey(h)) ? { ...h, confirmed: confirmed.get(hintKey(h)) } : h));
+  return merged;
+}
+
 // Return and delivery terms belong to the shop: what is read or entered once covers all it sells here.
+const sellsAt = (p, shop) => [...p.offers, ...p.hints.filter((h) => h.key === 'price')].some((o) => o.shop === shop);
 export function addShopTerms(products, shop, terms) {
   for (const p of products) {
-    if (!p.offers.some((o) => o.shop === shop)) continue;
-    const same = (a, b) => a.key === b.key && a.url === b.url && a.via === b.via;
-    const kept = p.terms.filter((t) => t.shop !== shop || !terms.some((n) => same(t, n)));
-    // Page text stays first, so a returns page is shown beside it rather than over it.
-    p.terms = [...kept, ...terms.map((t) => ({ ...t }))];
+    if (!sellsAt(p, shop)) continue;
+    const same = (a, b) => a.shop === b.shop && a.key === b.key && a.url === b.url && a.via === b.via;
+    // Structured data stays first, so another source is shown beside it rather than over it.
+    p.terms = [...p.terms.filter((t) => !terms.some((n) => same(t, n))), ...terms.map((t) => ({ ...t }))];
   }
 }
+export function addShopHints(products, shop, hints) {
+  for (const p of products) if (sellsAt(p, shop)) p.hints = union(p.hints, hints, termWords);
+}
 
-export const shops = (p) => [...new Set([...p.offers, ...p.terms, ...Object.values(p.facts).flat()].map((o) => o.shop))];
+// Confirm one hint (date) or take the confirmation back (date null). A shop's sentence about its
+// terms is confirmed wherever it appears; a price or a term has one confirmed choice per source.
+export function confirmHint(products, productId, hintId, date, currency = null) {
+  const hint = products.find((p) => p.id === productId)?.hints.find((h) => h.id === hintId);
+  if (!hint || hint.value === null) return false;
+  const chosen = hint.currency ?? currency;
+  if (date && hint.key === 'price' && !CURRENCIES.includes(chosen)) return false;
+  const words = TERM_KEYS.has(hint.key) ? termWords : hintKey;
+  const wanted = words(hint), slot = canon([hint.key, hint.shop, hint.url]);
+  const single = hint.key === 'price' || TERM_KEYS.has(hint.key);
+  for (const p of products) {
+    if (p.id !== productId && !TERM_KEYS.has(hint.key)) continue;
+    if (!p.hints.some((h) => words(h) === wanted)) continue;
+    p.hints = p.hints.map((h) => {
+      if (words(h) === wanted) return { ...h, confirmed: date ? { by: 'you', date, ...(h.key === 'price' ? { currency: chosen } : {}) } : null };
+      return date && single && canon([h.key, h.shop, h.url]) === slot ? { ...h, confirmed: null } : h;
+    });
+  }
+  return true;
+}
 
-// The observation to show: what the user entered wins; "differs" says the sources disagree.
+// Offers that count: from structured data, and prices you have picked or typed.
+export const allOffers = (p) => [...p.offers, ...p.hints.filter((h) => h.key === 'price' && h.confirmed).map((h) => ({ shop: h.shop, url: h.url, date: h.date, variant: '', price: h.value, currency: h.confirmed.currency, availability: null, hint: h.id }))];
+export const shops = (p) => [...new Set([...p.offers, ...p.terms, ...p.hints.filter((h) => h.key === 'price' || TERM_KEYS.has(h.key)), ...Object.values(p.facts).flat()].map((o) => o.shop))];
+
+const confirmedAs = (h) => ({ value: h.value, ...(h.over ? { over: h.over } : {}), shop: h.shop, url: h.url, date: h.date, via: 'confirmed by you', found: h.sentence, confirmed: h.confirmed, hint: h.id });
+// Unconfirmed hints are never among these: they show beside the facts, not as facts.
+const pick = (list) => list.find((o) => o.via === 'entered by you') ?? list.find((o) => o.via === 'confirmed by you') ?? list[0] ?? null;
 export function factOf(p, key) {
-  const list = p.facts[key] ?? [];
-  const best = list.find((o) => o.via === 'entered by you') ?? list[0] ?? null;
-  return { best, all: list, differs: new Set(list.map((o) => o.value)).size > 1 };
+  const confirmed = p.hints.filter((h) => h.key === key && h.confirmed).map(confirmedAs);
+  // Materials and pockets come in parts: the sentences you confirm add up to one answer.
+  if ((key === 'material' || key === 'pockets') && confirmed.length > 1) confirmed.splice(0, confirmed.length, { ...confirmed[0], value: [...new Set(confirmed.map((o) => o.value))].join(' · ') });
+  const list = [...(p.facts[key] ?? []), ...confirmed];
+  return { best: pick(list), all: list, differs: new Set(list.map((o) => o.value)).size > 1 };
 }
 export function termOf(p, shop, key) {
-  const list = p.terms.filter((t) => t.shop === shop && t.key === key);
-  return list.find((t) => t.via === 'entered by you') ?? list[0] ?? null;
+  return pick([...p.terms.filter((t) => t.shop === shop && t.key === key), ...p.hints.filter((h) => h.shop === shop && h.key === key && h.confirmed).map(confirmedAs)]);
 }
+// Sentences still waiting for your decision. For a shop's terms give the shop too.
+export const openHints = (p, key, shop) => p.hints.filter((h) => h.key === key && !h.confirmed && (!shop || h.shop === shop));
 
 // Free delivery "over N" applies only to prices above N; otherwise the cost is unknown.
 export function deliveryFor(p, shop, price) {
@@ -111,22 +172,23 @@ export function deliveryFor(p, shop, price) {
 
 export const sizesOf = (p) => [...new Set(p.variants.map((v) => v.size).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'da', { numeric: true }));
 
-// One line per shop: the price range of the offers that fit the chosen size.
+// One line per shop and currency: the price range of the offers that fit the chosen size.
 export function shopOffers(p, size = '') {
   const variants = new Map(p.variants.map((v) => [v.key, v]));
   const byShop = new Map();
-  for (const offer of p.offers) {
+  for (const offer of allOffers(p)) {
     const variant = variants.get(offer.variant);
     if (size && variant?.size && variant.size.toLowerCase() !== size.trim().toLowerCase()) continue;
-    if (!byShop.has(offer.shop)) byShop.set(offer.shop, []);
-    byShop.get(offer.shop).push({ ...offer, size: variant?.size ?? null });
+    const group = `${offer.shop}\n${offer.currency}`;
+    if (!byShop.has(group)) byShop.set(group, []);
+    byShop.get(group).push({ ...offer, size: variant?.size ?? null });
   }
-  return [...byShop].map(([shop, list]) => {
+  return [...byShop.values()].map((list) => {
     const inStock = list.filter((o) => o.availability !== 'out of stock');
     const use = inStock.length ? inStock : list;
     const cheapest = use.reduce((a, b) => (b.price < a.price ? b : a));
     return {
-      shop, url: cheapest.url, date: cheapest.date, currency: cheapest.currency,
+      shop: cheapest.shop, url: cheapest.url, date: cheapest.date, currency: cheapest.currency, hint: cheapest.hint,
       price: cheapest.price, max: Math.max(...use.map((o) => o.price)),
       stock: inStock.length ? (inStock.some((o) => o.availability === 'in stock') ? 'in stock' : 'stock unknown') : 'out of stock',
       sizeConfirmed: !size || list.some((o) => o.size),
@@ -135,20 +197,20 @@ export function shopOffers(p, size = '') {
 }
 
 // What swapping costs: new price + delivery + sending the old pair back - the money you get back.
-// An unknown part is never counted as zero; the total is then marked as incomplete.
-export function replacementCost(offer, { delivery, owned }) {
+// An unknown part is never counted as zero; the total then says which part is missing and why.
+export function replacementCost(offer, { delivery, owned, toConfirm = false }) {
   if (!offer || offer.currency !== 'DKK') return null;
   const parts = [
     { key: 'price', label: 'New pair', amount: offer.price },
-    { key: 'delivery', label: 'Delivery', amount: delivery ?? null },
-    { key: 'returnCost', label: 'Send old pair back', amount: owned?.returnCost ?? null },
-    { key: 'refund', label: 'Refund for old pair', amount: owned?.refund == null ? null : -owned.refund },
+    { key: 'delivery', label: 'Delivery', amount: delivery ?? null, why: toConfirm ? 'to confirm' : 'unknown' },
+    { key: 'returnCost', label: 'Send old pair back', amount: owned?.returnCost ?? null, why: 'not entered' },
+    { key: 'refund', label: 'Refund for old pair', amount: owned?.refund == null ? null : -owned.refund, why: 'not entered' },
   ];
-  return { parts, total: parts.reduce((sum, p) => sum + (p.amount ?? 0), 0), missing: parts.filter((p) => p.amount === null).map((p) => p.label.toLowerCase()) };
+  return { parts, total: parts.reduce((sum, p) => sum + (p.amount ?? 0), 0), missing: parts.filter((p) => p.amount === null).map((p) => `${p.label.toLowerCase()} (${p.why})`) };
 }
 
 export function cheapestSwap(p, size, owned) {
-  const options = shopOffers(p, size).map((offer) => ({ offer, cost: replacementCost(offer, { delivery: deliveryFor(p, offer.shop, offer.price), owned }) })).filter((o) => o.cost);
+  const options = shopOffers(p, size).map((offer) => ({ offer, cost: replacementCost(offer, { delivery: deliveryFor(p, offer.shop, offer.price), owned, toConfirm: !termOf(p, offer.shop, 'delivery') && openHints(p, 'delivery', offer.shop).length > 0 }) })).filter((o) => o.cost);
   return options.sort(compareSwaps)[0] ?? null;
 }
 
@@ -184,6 +246,20 @@ export function cleanProduct(p) {
     if (items.length) out.facts[key] = items;
   }
   out.matches = list(p.matches, 12).filter((x) => text(x.note) && ['number', 'you'].includes(x.by)).map((x) => ({ by: x.by, note: text(x.note, 400), date: /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : null }));
+  const ids = new Set();
+  out.hints = list(p.hints, 200).map((h) => {
+    const key = [...FACTS, ...TERMS, ['price']].find(([k]) => k === h.key)?.[0];
+    const value = h.value === null ? null : typeof h.value === 'number' ? amount(h.value) : text(h.value, 300);
+    if (!key || !text(h.sentence) || (h.value !== null && value === null)) return null;
+    let id = text(h.id, 60) ?? crypto.randomUUID();
+    if (ids.has(id)) id = crypto.randomUUID();
+    ids.add(id);
+    const currency = CURRENCIES.includes(h.currency) ? h.currency : null;
+    const c = h.confirmed && value !== null && /^\d{4}-\d{2}-\d{2}$/.test(h.confirmed.date) ? h.confirmed : null;
+    const chosen = currency ?? (CURRENCIES.includes(c?.currency) ? c.currency : null);
+    const valid = c && (key === 'price' ? typeof value === 'number' && chosen : key === 'returnWindow' || !TERM_KEYS.has(key) || typeof value === 'number');
+    return { id, key, sentence: text(h.sentence, 200), value, ...(amount(h.over) ? { over: h.over } : {}), ...(key === 'price' ? { currency } : {}), ...source(h), confirmed: valid ? { by: 'you', date: c.date, ...(key === 'price' ? { currency: chosen } : {}) } : null };
+  }).filter(Boolean);
   out.terms = list(p.terms, 60).filter((t) => TERMS.some(([k]) => k === t.key)).map((t) => { const o = observation(t); return o && { key: t.key, ...o, ...(amount(t.over) ? { over: t.over } : {}) }; })
     .filter((t) => t && (t.key === 'returnWindow' || typeof t.value === 'number'));
   return out;
@@ -206,24 +282,31 @@ export function uniqueIds(products) {
   });
 }
 
-const content = ({ id, ...rest }) => JSON.stringify(rest);
+const content = ({ id, hints, ...rest }) => canon({ ...rest, hints: hints.map(({ id: own, confirmed, ...h }) => h) });
 
 export function addProduct(products, incoming, date) {
   if (products.some((p) => content(p) === content(incoming))) return { products, message: `${incoming.name} is already here.` };
-  const twin = products.findIndex((p) => matchProducts(p, incoming) === 'exact');
-  if (twin >= 0) {
-    const merged = mergeProducts(products[twin], incoming, date);
-    return { products: products.map((p, i) => (i === twin ? merged : p)), message: `${merged.name}: same product, now with ${shopOffers(merged).length} shop offer(s).`, undo: undoFor(products[twin], incoming, merged) };
+  const at = products.findIndex((p) => matchProducts(p, incoming) === 'exact');
+  if (at >= 0) {
+    const old = products[at];
+    if ([...pagesOf(incoming)].some((url) => pagesOf(old).has(url))) {
+      const fresh = refresh(old, incoming);
+      return { products: products.map((p, i) => (i === at ? fresh : p)), message: `${fresh.name}: read again.` };
+    }
+    const merged = mergeProducts(old, incoming, date);
+    return { products: products.map((p, i) => (i === at ? merged : p)), message: `${merged.name}: same product, now with ${shops(merged).length} shop(s).`, undo: undoFor(old, incoming, merged) };
   }
-  // Terms already read or entered for this shop also cover the new product.
+  // Terms already read or entered for this shop also cover the new product, with their own address.
   const added = structuredClone(incoming);
   if (products.some((p) => p.id === added.id)) added.id = crypto.randomUUID();
-  for (const t of products.flatMap((p) => p.terms))
-    if (added.offers.some((o) => o.shop === t.shop) && !added.terms.some((x) => x.shop === t.shop && x.key === t.key)) added.terms.push({ ...t });
+  for (const p of products) {
+    for (const t of p.terms) if (sellsAt(added, t.shop)) added.terms = union(added.terms, [t]);
+    for (const h of p.hints) if (TERM_KEYS.has(h.key) && sellsAt(added, h.shop)) added.hints = union(added.hints, [h], termWords);
+  }
   return { products: [...products, added], message: `Added ${added.name}.` };
 }
 
-// An undo holds the two records as they were, and the merged one so that later edits are not lost.
+// An undo holds the two records as they were, and the merged one to tell what you changed since.
 function undoFor(first, second, merged) {
   const other = structuredClone(second);
   if (other.id === first.id) other.id = crypto.randomUUID();
@@ -236,16 +319,33 @@ export function mergePair(products, firstId, secondId, date) {
   const merged = mergeProducts(products[i], products[j], date);
   return { products: products.flatMap((p, n) => (n === j ? [] : [n === i ? merged : p])), undo: undoFor(products[i], products[j], merged) };
 }
-export const canUndo = (products, undo) => Boolean(undo) && products.some((p) => JSON.stringify(p) === JSON.stringify(undo.merged));
+export const canUndo = (products, undo) => Boolean(undo) && products.some((p) => p.id === undo.merged.id);
+
+// Gives back both records, then carries over what was typed or confirmed since the merge.
 export function undoMerge(products, undo) {
   if (!canUndo(products, undo)) return products;
-  return products.flatMap((p) => (JSON.stringify(p) === JSON.stringify(undo.merged) ? structuredClone(undo.originals) : [p]));
+  const now = products.find((p) => p.id === undo.merged.id);
+  const originals = structuredClone(undo.originals);
+  const confirmed = new Map(now.hints.map((h) => [h.id, h.confirmed]));
+  for (const p of originals) p.hints = p.hints.map((h) => (confirmed.has(h.id) ? { ...h, confirmed: confirmed.get(h.id) } : h));
+  const home = (o) => originals.find((p) => o.url && pagesOf(p).has(o.url)) ?? originals.find((p) => sellsAt(p, o.shop)) ?? originals[0];
+  const added = (mine, before, key = canon) => { const known = new Set(before.map(key)); return mine.filter((o) => !known.has(key(o))); };
+  for (const [key] of FACTS) for (const o of added(now.facts[key] ?? [], undo.merged.facts[key] ?? [])) {
+    const p = home(o);
+    p.facts[key] = [...(p.facts[key] ?? []).filter((x) => x.via !== o.via || o.via !== 'entered by you'), o];
+  }
+  for (const t of added(now.terms, undo.merged.terms)) {
+    const p = home(t);
+    p.terms = [...p.terms.filter((x) => !(x.via === 'entered by you' && x.via === t.via && x.key === t.key && x.shop === t.shop)), t];
+  }
+  for (const h of added(now.hints, undo.merged.hints, (x) => x.id)) home(h).hints.push(h);
+  return products.flatMap((p) => (p.id === undo.merged.id ? originals : [p]));
 }
 export function exportComparison({ products, size, owned }, includeOwned = false) {
-  return { format: 'product-studio/comparison', version: 2, size, products, ...(includeOwned && owned ? { owned } : {}) };
+  return { format: 'product-studio/comparison', version: 3, size, products, ...(includeOwned && owned ? { owned } : {}) };
 }
 export function importComparison(data) {
-  if (data?.format !== 'product-studio/comparison' || data.version !== 2 || !Array.isArray(data.products)) throw new Error('This is not a Product Studio comparison file.');
+  if (data?.format !== 'product-studio/comparison' || data.version !== 3 || !Array.isArray(data.products)) throw new Error('This is not a Product Studio comparison file.');
   // Ids in a file are not trusted: every imported record gets its own.
   return { products: data.products.slice(0, 40).map(cleanProduct).filter(Boolean).map((p) => ({ ...p, id: crypto.randomUUID() })), size: text(data.size, 30) ?? '', owned: cleanOwned(data.owned) };
 }

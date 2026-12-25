@@ -1,10 +1,10 @@
 {
  "format": "product-studio/comparison",
- "version": 2,
+ "version": 3,
  "size": "",
  "products": [
   {
-   "id": "7404ca6b-3783-4737-860e-9e2e1acf3326",
+   "id": "079f1cab-6fe5-4c00-94bc-6730ccc4e763",
    "name": "Nordwand Pro Pants",
    "brand": "RevolutionRace",
    "mpn": "11028_4784",
@@ -30,9 +30,9 @@
    "facts": {
     "material": [
      {
-      "value": "65% polyester, 35% bomuld · 94% polyamid, 6% elastan · 80% polyester (genanvendt), 20% bomuld · 95% polyester (genanvendt), 5% polyester",
-      "found": "fibre percentages",
-      "via": "product text",
+      "value": "Polyester/Cotton/Polyamide/Elastane/Polyester (Recycled)",
+      "found": "material",
+      "via": "structured data",
       "shop": "revolutionrace.dk",
       "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
       "date": "2026-12-25"
@@ -47,102 +47,126 @@
       "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
       "date": "2026-12-25"
      }
-    ],
-    "waterproof": [
-     {
-      "value": "Water-repellent, not rated waterproof",
-      "found": "DWR",
-      "via": "product text",
-      "shop": "revolutionrace.dk",
-      "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
-      "date": "2026-12-25"
-     }
-    ],
-    "stretch": [
-     {
-      "value": "4-way stretch",
-      "found": "Firevejsstræk",
-      "via": "product text",
-      "shop": "revolutionrace.dk",
-      "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
-      "date": "2026-12-25"
-     }
-    ],
-    "ventilation": [
-     {
-      "value": "Zip vents",
-      "found": "ventilationslynlåsene",
-      "via": "product text",
-      "shop": "revolutionrace.dk",
-      "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
-      "date": "2026-12-25"
-     }
-    ],
-    "pockets": [
-     {
-      "value": "6 pockets",
-      "found": "Seks lommer",
-      "via": "product text",
-      "shop": "revolutionrace.dk",
-      "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
-      "date": "2026-12-25"
-     }
-    ],
-    "fit": [
-     {
-      "value": "Regular fit",
-      "found": "Regular fit",
-      "via": "product text",
-      "shop": "revolutionrace.dk",
-      "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
-      "date": "2026-12-25"
-     }
     ]
    },
-   "terms": [
+   "terms": [],
+   "hints": [
     {
-     "key": "returnWindow",
-     "value": "until 31/01/27",
-     "found": "returret indtil 31/01/27",
-     "via": "page text",
-     "shop": "revolutionrace.dk",
-     "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
-     "date": "2026-12-25"
-    },
-    {
-     "key": "delivery",
-     "value": 0,
-     "found": "Fri fragt over 800",
-     "via": "page text",
+     "id": "4c31cdc9-420e-42d4-9463-f40c82e71925",
+     "key": "material",
+     "sentence": "65% Polyester, 35% Bomuld",
+     "value": "65% Polyester, 35% Bomuld",
      "shop": "revolutionrace.dk",
      "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
      "date": "2026-12-25",
-     "over": 800
+     "confirmed": null
     },
     {
-     "key": "returnWindow",
-     "value": "until 31/01/27",
-     "found": "returret indtil 31/01/27",
-     "via": "page text",
+     "id": "9060565c-9e10-4775-9c3c-fd1f375442fe",
+     "key": "material",
+     "sentence": "Materiale 2 94% Polyamid, 6% Elastan",
+     "value": "94% Polyamid, 6% Elastan",
      "shop": "revolutionrace.dk",
-     "url": "https://www.revolutionrace.dk/kundeservice/returnering-ombytning-produktreklamationer",
-     "date": "2026-12-25"
+     "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
+     "date": "2026-12-25",
+     "confirmed": null
     },
     {
+     "id": "cd411d86-9f78-4583-af45-2fccdc35f81c",
+     "key": "material",
+     "sentence": "For 80% Polyester (Genanvendt), 20% Bomuld",
+     "value": "80% Polyester (Genanvendt), 20% Bomuld",
+     "shop": "revolutionrace.dk",
+     "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "3d74d36d-fa3e-4386-9643-05806a7d8e5f",
+     "key": "weight",
+     "sentence": "Vægt 670 g i størrelse Medium",
+     "value": "670 g",
+     "shop": "revolutionrace.dk",
+     "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "7815d415-d58f-47d1-8e35-a2583f3752e2",
+     "key": "waterproof",
+     "sentence": "PFC-fri DWR-finish Elastisk linning",
+     "value": "DWR",
+     "shop": "revolutionrace.dk",
+     "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "bdc78735-88e9-47bc-a194-cdba57e849b2",
+     "key": "stretch",
+     "sentence": "Firevejs-stretch Strækbart stof i sæde og knæ for øget fleksibilitet",
+     "value": "Firevejs-stretch",
+     "shop": "revolutionrace.dk",
+     "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "c33e271d-2702-4efa-a291-eb875833fea1",
+     "key": "ventilation",
+     "sentence": "Super alsidige outdoorbukser med ekstra ventilation og smarte funktioner.",
+     "value": "ventilation",
+     "shop": "revolutionrace.dk",
+     "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "c6a3e76e-d7d5-4743-b8d4-9f4d8e7e54f1",
+     "key": "pockets",
+     "sentence": "Seks lommer Baglomme med lynlås",
+     "value": "Seks lommer",
+     "shop": "revolutionrace.dk",
+     "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "6daa6872-4ca8-4d3a-9636-78ac65ac8ca4",
+     "key": "fit",
+     "sentence": "Pasform Regular fit Materiale 1",
+     "value": "Regular fit",
+     "shop": "revolutionrace.dk",
+     "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "b72ab42b-ff77-4f89-815c-4c13b83dc499",
+     "key": "returnWindow",
+     "sentence": "Forlænget returret indtil 31/01/27",
+     "value": "until 31/01/27",
+     "shop": "revolutionrace.dk",
+     "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "7374b420-c789-4e6a-bda1-a298b4e7a562",
      "key": "delivery",
+     "sentence": "(906.298) Kundeservice Fri fragt over 800 DKK",
      "value": 0,
      "over": 800,
-     "found": "Fri fragt over 800",
-     "via": "page text",
      "shop": "revolutionrace.dk",
-     "url": "https://www.revolutionrace.dk/kundeservice/returnering-ombytning-produktreklamationer",
-     "date": "2026-12-25"
+     "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
+     "date": "2026-12-25",
+     "confirmed": null
     }
    ],
    "matches": []
   },
   {
-   "id": "cbc92c28-55b1-4e9f-8bf2-a71ab110f635",
+   "id": "ac310576-f38e-4abe-a387-7be094109d5d",
    "name": "Cyclone Zip-up 3L Pants",
    "brand": "RevolutionRace",
    "mpn": "10745_2891",
@@ -168,9 +192,9 @@
    "facts": {
     "material": [
      {
-      "value": "100% polyester · 85% polyamid (genanvendt), 15% elastan · 100% polyamid",
-      "found": "fibre percentages",
-      "via": "product text",
+      "value": "Polyester/Polyamide (Recycled)/Elastane/Polyamide",
+      "found": "material",
+      "via": "structured data",
       "shop": "revolutionrace.dk",
       "url": "https://www.revolutionrace.dk/herre/bukser/skalbukser/cyclone-zip-up-3l-pants-men",
       "date": "2026-12-25"
@@ -185,92 +209,106 @@
       "url": "https://www.revolutionrace.dk/herre/bukser/skalbukser/cyclone-zip-up-3l-pants-men",
       "date": "2026-12-25"
      }
-    ],
-    "waterproof": [
-     {
-      "value": "20 000 mm water column",
-      "found": "Vandsøjle: 20 000 mm",
-      "via": "product text",
-      "shop": "revolutionrace.dk",
-      "url": "https://www.revolutionrace.dk/herre/bukser/skalbukser/cyclone-zip-up-3l-pants-men",
-      "date": "2026-12-25"
-     }
-    ],
-    "stretch": [
-     {
-      "value": "4-way stretch",
-      "found": "4-vejs stretchstof",
-      "via": "product text",
-      "shop": "revolutionrace.dk",
-      "url": "https://www.revolutionrace.dk/herre/bukser/skalbukser/cyclone-zip-up-3l-pants-men",
-      "date": "2026-12-25"
-     }
-    ],
-    "pockets": [
-     {
-      "value": "2 side (may not be all)",
-      "found": "pocket list",
-      "via": "product text",
-      "shop": "revolutionrace.dk",
-      "url": "https://www.revolutionrace.dk/herre/bukser/skalbukser/cyclone-zip-up-3l-pants-men",
-      "date": "2026-12-25"
-     }
-    ],
-    "fit": [
-     {
-      "value": "Regular fit",
-      "found": "Regular fit",
-      "via": "product text",
-      "shop": "revolutionrace.dk",
-      "url": "https://www.revolutionrace.dk/herre/bukser/skalbukser/cyclone-zip-up-3l-pants-men",
-      "date": "2026-12-25"
-     }
     ]
    },
-   "terms": [
+   "terms": [],
+   "hints": [
     {
-     "key": "returnWindow",
-     "value": "until 31/01/27",
-     "found": "returret indtil 31/01/27",
-     "via": "page text",
-     "shop": "revolutionrace.dk",
-     "url": "https://www.revolutionrace.dk/herre/bukser/skalbukser/cyclone-zip-up-3l-pants-men",
-     "date": "2026-12-25"
-    },
-    {
-     "key": "delivery",
-     "value": 0,
-     "found": "Fri fragt over 800",
-     "via": "page text",
+     "id": "0d57e986-0dce-4a79-8622-818816a10f4a",
+     "key": "material",
+     "sentence": "100% Polyester Materiale 1",
+     "value": "100% Polyester",
      "shop": "revolutionrace.dk",
      "url": "https://www.revolutionrace.dk/herre/bukser/skalbukser/cyclone-zip-up-3l-pants-men",
      "date": "2026-12-25",
-     "over": 800
+     "confirmed": null
     },
     {
-     "key": "returnWindow",
-     "value": "until 31/01/27",
-     "found": "returret indtil 31/01/27",
-     "via": "page text",
+     "id": "7431ad5c-d888-45aa-b946-cf1c1ab22087",
+     "key": "material",
+     "sentence": "85% Polyamid (Genanvendt), 15% Elastan",
+     "value": "85% Polyamid (Genanvendt), 15% Elastan",
      "shop": "revolutionrace.dk",
-     "url": "https://www.revolutionrace.dk/kundeservice/returnering-ombytning-produktreklamationer",
-     "date": "2026-12-25"
+     "url": "https://www.revolutionrace.dk/herre/bukser/skalbukser/cyclone-zip-up-3l-pants-men",
+     "date": "2026-12-25",
+     "confirmed": null
     },
     {
+     "id": "f510d58c-aa48-41f7-8835-ebc5752d370e",
+     "key": "weight",
+     "sentence": "Vægt 644 g i størrelse Medium",
+     "value": "644 g",
+     "shop": "revolutionrace.dk",
+     "url": "https://www.revolutionrace.dk/herre/bukser/skalbukser/cyclone-zip-up-3l-pants-men",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "b750bc11-1c00-4158-be63-2fa21da1ddb3",
+     "key": "waterproof",
+     "sentence": "100% Polyamid Membran Vandsøjle: 20 000 mm",
+     "value": "20 000 mm",
+     "shop": "revolutionrace.dk",
+     "url": "https://www.revolutionrace.dk/herre/bukser/skalbukser/cyclone-zip-up-3l-pants-men",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "fa248e5d-c573-481e-a1c0-c31ed6c2fd21",
+     "key": "waterproof",
+     "sentence": "PFC-fri DWR-finish Justerbare manchetter med knapper",
+     "value": "DWR",
+     "shop": "revolutionrace.dk",
+     "url": "https://www.revolutionrace.dk/herre/bukser/skalbukser/cyclone-zip-up-3l-pants-men",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "0b790ce4-df08-4dd4-a559-37659ac64f70",
+     "key": "pockets",
+     "sentence": "To sidelommer med lynlås Forstærket bukseben",
+     "value": "To sidelommer",
+     "shop": "revolutionrace.dk",
+     "url": "https://www.revolutionrace.dk/herre/bukser/skalbukser/cyclone-zip-up-3l-pants-men",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "32dfddd5-4d56-42a7-a0ff-7d589d83dd45",
+     "key": "fit",
+     "sentence": "Pasform Regular fit Bagside",
+     "value": "Regular fit",
+     "shop": "revolutionrace.dk",
+     "url": "https://www.revolutionrace.dk/herre/bukser/skalbukser/cyclone-zip-up-3l-pants-men",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "176d00a0-32f3-458d-ae80-3d814824ea39",
+     "key": "returnWindow",
+     "sentence": "Forlænget returret indtil 31/01/27",
+     "value": "until 31/01/27",
+     "shop": "revolutionrace.dk",
+     "url": "https://www.revolutionrace.dk/herre/bukser/skalbukser/cyclone-zip-up-3l-pants-men",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "0babec3c-80e8-4b47-9a5f-feca471440aa",
      "key": "delivery",
+     "sentence": "(906.298) Kundeservice Fri fragt over 800 DKK",
      "value": 0,
      "over": 800,
-     "found": "Fri fragt over 800",
-     "via": "page text",
      "shop": "revolutionrace.dk",
-     "url": "https://www.revolutionrace.dk/kundeservice/returnering-ombytning-produktreklamationer",
-     "date": "2026-12-25"
+     "url": "https://www.revolutionrace.dk/herre/bukser/skalbukser/cyclone-zip-up-3l-pants-men",
+     "date": "2026-12-25",
+     "confirmed": null
     }
    ],
    "matches": []
   },
   {
-   "id": "5acef6eb-742a-41ef-9172-f14a4e9b3d85",
+   "id": "bf3ee63f-a703-49b5-9e3d-28cc4bf02b96",
    "name": "Keb Trousers Men Long",
    "brand": "Fjällräven",
    "mpn": null,
@@ -789,16 +827,6 @@
     }
    ],
    "facts": {
-    "material": [
-     {
-      "value": "63% genanvendt polyamid, 26% genanvendt polyester, 11% elastan · 65% genanvendt polyester, 35% økologisk bomuld",
-      "found": "fibre percentages",
-      "via": "product text",
-      "shop": "eventyrsport.dk",
-      "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
-      "date": "2026-12-25"
-     }
-    ],
     "weight": [
      {
       "value": "700 g",
@@ -808,54 +836,23 @@
       "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
       "date": "2026-12-25"
      }
-    ],
-    "stretch": [
-     {
-      "value": "Stretch mentioned",
-      "found": "strækbart",
-      "via": "product text",
-      "shop": "eventyrsport.dk",
-      "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
-      "date": "2026-12-25"
-     }
-    ],
-    "ventilation": [
-     {
-      "value": "Zip vents",
-      "found": "Ventilationsåbninger",
-      "via": "product text",
-      "shop": "eventyrsport.dk",
-      "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
-      "date": "2026-12-25"
-     }
-    ],
-    "pockets": [
-     {
-      "value": "2 leg, 2 hand (may not be all)",
-      "found": "pocket list",
-      "via": "product text",
-      "shop": "eventyrsport.dk",
-      "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
-      "date": "2026-12-25"
-     }
-    ],
-    "fit": [
-     {
-      "value": "Regular fit",
-      "found": "Regular Fit",
-      "via": "product text",
-      "shop": "eventyrsport.dk",
-      "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
-      "date": "2026-12-25"
-     }
     ]
    },
    "terms": [
     {
+     "key": "delivery",
+     "value": 25,
+     "found": "offer policy",
+     "via": "structured data",
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25"
+    },
+    {
      "key": "returnWindow",
      "value": "365 days",
-     "found": "365 dages retur",
-     "via": "page text",
+     "found": "offer policy",
+     "via": "structured data",
      "shop": "eventyrsport.dk",
      "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
      "date": "2026-12-25"
@@ -863,26 +860,129 @@
     {
      "key": "returnCost",
      "value": 0,
-     "found": "gratis retur",
-     "via": "page text",
-     "shop": "eventyrsport.dk",
-     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
-     "date": "2026-12-25"
-    },
-    {
-     "key": "delivery",
-     "value": 0,
-     "found": "Fri fragt",
-     "via": "page text",
+     "found": "offer policy",
+     "via": "structured data",
      "shop": "eventyrsport.dk",
      "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
      "date": "2026-12-25"
     }
    ],
+   "hints": [
+    {
+     "id": "2ed7c02c-02e9-46f0-b04b-258dd60ec91e",
+     "key": "material",
+     "sentence": "63% genanvendt polyamid 26% genanvendt polyester",
+     "value": "63% genanvendt polyamid 26% genanvendt polyester",
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "103ae642-51b5-4ca5-8a70-0cfbb3656c39",
+     "key": "material",
+     "sentence": "11% elastan Forstærkninger af G-1000® ECO på bag, knæ og lommer",
+     "value": "11% elastan",
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "4b8d2c36-f649-4672-9708-d4bfa4017b3b",
+     "key": "material",
+     "sentence": "65% genanvendt polyester 35% økologisk bomuld",
+     "value": "65% genanvendt polyester 35% økologisk bomuld",
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "2f9c7f14-2c83-499e-ab5b-cadb65073028",
+     "key": "weight",
+     "sentence": "Vægt: ca. 697 gram i str. 50",
+     "value": "697 g",
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "7bd44f25-e3ff-4ee6-b2b3-dd584f7fc353",
+     "key": "weight",
+     "sentence": "Vægt 700 g Benlængde Long",
+     "value": "700 g",
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "3b60c5b1-58e8-4696-90d5-0cda0b792247",
+     "key": "ventilation",
+     "sentence": "Skjult netlomme Ventilationsåbninger fra hofter til knæ",
+     "value": "Ventilationsåbninger",
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "3b5b71e2-f6bf-48f2-932a-ddeefb41a08f",
+     "key": "pockets",
+     "sentence": "Håndlommer 2 benlommer med klapper og knapper",
+     "value": "2 benlommer",
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "895b28a0-16db-4754-8a0f-0e2d60fa92fd",
+     "key": "fit",
+     "sentence": "Detaljer: Pasform: Regular Fit/Mid Waist",
+     "value": "Regular Fit",
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "9bd53a61-fd04-4d0a-aa5b-6a6b2e61458a",
+     "key": "returnWindow",
+     "sentence": "365 dages bytte Fri fragt og gratis retur",
+     "value": "365 days",
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "648f9cbb-30a7-4370-bdcd-dd5f4458c894",
+     "key": "returnCost",
+     "sentence": "365 dages bytte Fri fragt og gratis retur",
+     "value": 0,
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "1d168ef4-10a3-40bb-a9ac-4422823fe263",
+     "key": "delivery",
+     "sentence": "365 dages bytte Fri fragt og gratis retur",
+     "value": 0,
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "confirmed": null
+    }
+   ],
    "matches": []
   },
   {
-   "id": "c1fe08fd-40ba-426b-b5e8-071944b32c80",
+   "id": "536969cf-29a1-4aa6-9a4b-ee53cf96c143",
    "name": "Mens Keb Trousers Long",
    "brand": "Fjällräven",
    "mpn": null,
@@ -920,83 +1020,115 @@
      "availability": "in stock"
     }
    ],
-   "facts": {
-    "material": [
-     {
-      "value": "65% polyester, 35% bomuld · 63% nylon, 26% polyester, 11% elastan",
-      "found": "fibre percentages",
-      "via": "product text",
-      "shop": "friluftsland.dk",
-      "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
-      "date": "2026-12-25"
-     }
-    ],
-    "stretch": [
-     {
-      "value": "Stretch panels",
-      "found": "stretchpaneler",
-      "via": "product text",
-      "shop": "friluftsland.dk",
-      "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
-      "date": "2026-12-25"
-     }
-    ],
-    "ventilation": [
-     {
-      "value": "Zip vents",
-      "found": "ventilationslynlåse",
-      "via": "product text",
-      "shop": "friluftsland.dk",
-      "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
-      "date": "2026-12-25"
-     }
-    ],
-    "pockets": [
-     {
-      "value": "2 hand, 2 leg, 2 thigh (may not be all)",
-      "found": "pocket list",
-      "via": "product text",
-      "shop": "friluftsland.dk",
-      "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
-      "date": "2026-12-25"
-     }
-    ],
-    "fit": [
-     {
-      "value": "Regular fit",
-      "found": "Regular fit",
-      "via": "product text",
-      "shop": "friluftsland.dk",
-      "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
-      "date": "2026-12-25"
-     }
-    ]
-   },
-   "terms": [
+   "facts": {},
+   "terms": [],
+   "hints": [
     {
-     "key": "returnWindow",
-     "value": "30 days",
-     "found": "30 dages returret",
-     "via": "page text",
-     "shop": "friluftsland.dk",
-     "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
-     "date": "2026-12-25"
-    },
-    {
-     "key": "delivery",
-     "value": 0,
-     "found": "Fri fragt over 799",
-     "via": "page text",
+     "id": "6287de25-1653-4da8-8342-f11234dcd8a3",
+     "key": "material",
+     "sentence": "Materialer Softshell: 63 % nylon, 26 % polyester, 11 % elastan",
+     "value": "63 % nylon, 26 % polyester, 11 % elastan",
      "shop": "friluftsland.dk",
      "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
      "date": "2026-12-25",
-     "over": 799
+     "confirmed": null
+    },
+    {
+     "id": "6486ea70-aead-4ee8-b584-ae2dc6d5fe32",
+     "key": "weight",
+     "sentence": "Vægt: 610 g Lang benlængde (Long)",
+     "value": "610 g",
+     "shop": "friluftsland.dk",
+     "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "518fa41c-8257-4834-acea-7a956ec9e8d2",
+     "key": "weight",
+     "sentence": "Vægt Vægt: 400 gram Varenummer: 38667",
+     "value": "400 g",
+     "shop": "friluftsland.dk",
+     "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "02fab964-235c-4173-9d10-dc02d5a8b33c",
+     "key": "stretch",
+     "sentence": "Stretchpaneler på udvalgte områder for høj bevægelsesfrihed",
+     "value": "Stretchpaneler",
+     "shop": "friluftsland.dk",
+     "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "9faf2001-4510-44a9-8c72-f11fe4cff76d",
+     "key": "ventilation",
+     "sentence": "Ventilationslynlåse fra hofte til knæ samt langs læggene",
+     "value": "Ventilationslynlåse",
+     "shop": "friluftsland.dk",
+     "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "1af9f310-7776-45f7-9c7b-b3c175ac927c",
+     "key": "pockets",
+     "sentence": "To håndlommer og to rummelige benlommer med lynlås",
+     "value": "To håndlommer, to rummelige benlommer",
+     "shop": "friluftsland.dk",
+     "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "0725bc99-09ec-4086-8a32-5eca553b31c9",
+     "key": "fit",
+     "sentence": "Detaljer Regular Fit Materialer",
+     "value": "Regular Fit",
+     "shop": "friluftsland.dk",
+     "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "e9c9e007-9d8f-4cfc-bb01-545bae61e27c",
+     "key": "returnWindow",
+     "sentence": "30 dages returret Find vores butikker",
+     "value": "30 days",
+     "shop": "friluftsland.dk",
+     "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "26015809-0a6d-4f1e-a999-6c07c71edc9c",
+     "key": "delivery",
+     "sentence": "Fragt 19 kr.",
+     "value": 19,
+     "shop": "friluftsland.dk",
+     "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "4b94ab30-5dd5-452a-95ff-b9a893325a0b",
+     "key": "delivery",
+     "sentence": "Fri fragt over 799,- Nem bytteservice",
+     "value": 0,
+     "over": 799,
+     "shop": "friluftsland.dk",
+     "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
+     "date": "2026-12-25",
+     "confirmed": null
     }
    ],
    "matches": []
   },
   {
-   "id": "2fc292f6-98e6-400b-8fbb-d1a0a66d129c",
+   "id": "05198515-3248-440b-aa7a-c19897b95ca0",
    "name": "Mens Precip Eco Pant",
    "brand": "Marmot",
    "mpn": null,
@@ -1034,63 +1166,65 @@
      "availability": "in stock"
     }
    ],
-   "facts": {
-    "material": [
-     {
-      "value": "100% genanvendt nylon",
-      "found": "fibre percentages",
-      "via": "product text",
-      "shop": "friluftsland.dk",
-      "url": "https://www.friluftsland.dk/herre/vandtaette-bukser/marmot-mens-precip-eco-pant",
-      "date": "2026-12-25"
-     }
-    ],
-    "waterproof": [
-     {
-      "value": "Called waterproof, no rating",
-      "found": "vandtæt",
-      "via": "product text",
-      "shop": "friluftsland.dk",
-      "url": "https://www.friluftsland.dk/herre/vandtaette-bukser/marmot-mens-precip-eco-pant",
-      "date": "2026-12-25"
-     }
-    ],
-    "pockets": [
-     {
-      "value": "2 hand (may not be all)",
-      "found": "pocket list",
-      "via": "product text",
-      "shop": "friluftsland.dk",
-      "url": "https://www.friluftsland.dk/herre/vandtaette-bukser/marmot-mens-precip-eco-pant",
-      "date": "2026-12-25"
-     }
-    ]
-   },
-   "terms": [
+   "facts": {},
+   "terms": [],
+   "hints": [
     {
-     "key": "returnWindow",
-     "value": "30 days",
-     "found": "30 dages returret",
-     "via": "page text",
-     "shop": "friluftsland.dk",
-     "url": "https://www.friluftsland.dk/herre/vandtaette-bukser/marmot-mens-precip-eco-pant",
-     "date": "2026-12-25"
-    },
-    {
-     "key": "delivery",
-     "value": 0,
-     "found": "Fri fragt over 799",
-     "via": "page text",
+     "id": "a32fb07a-c7ab-441c-bcc2-ea7966f847f4",
+     "key": "material",
+     "sentence": "Materialer Materialer Vandtæt PU-coating 100 % genanvendt nylon",
+     "value": "100 % genanvendt nylon",
      "shop": "friluftsland.dk",
      "url": "https://www.friluftsland.dk/herre/vandtaette-bukser/marmot-mens-precip-eco-pant",
      "date": "2026-12-25",
-     "over": 799
+     "confirmed": null
+    },
+    {
+     "id": "23dce273-3869-4274-a66c-f83790f90e05",
+     "key": "waterproof",
+     "sentence": "Materialer Materialer Vandtæt PU-coating 100 % genanvendt nylon",
+     "value": "Vandtæt",
+     "shop": "friluftsland.dk",
+     "url": "https://www.friluftsland.dk/herre/vandtaette-bukser/marmot-mens-precip-eco-pant",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "d8bdd877-546d-4119-9a82-cf6c5229fb4a",
+     "key": "returnWindow",
+     "sentence": "30 dages returret Find vores butikker",
+     "value": "30 days",
+     "shop": "friluftsland.dk",
+     "url": "https://www.friluftsland.dk/herre/vandtaette-bukser/marmot-mens-precip-eco-pant",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "32d84d19-cd59-4ced-8ede-b9133d7820b4",
+     "key": "delivery",
+     "sentence": "Fragt 19 kr.",
+     "value": 19,
+     "shop": "friluftsland.dk",
+     "url": "https://www.friluftsland.dk/herre/vandtaette-bukser/marmot-mens-precip-eco-pant",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "83372357-3ec2-42a2-9efe-4657398229b8",
+     "key": "delivery",
+     "sentence": "Fri fragt over 799,- Nem bytteservice",
+     "value": 0,
+     "over": 799,
+     "shop": "friluftsland.dk",
+     "url": "https://www.friluftsland.dk/herre/vandtaette-bukser/marmot-mens-precip-eco-pant",
+     "date": "2026-12-25",
+     "confirmed": null
     }
    ],
    "matches": []
   },
   {
-   "id": "02d3f8e0-a9d9-4c42-958d-d91bc87e36f2",
+   "id": "20235662-4012-43c7-938d-0345058ae9b3",
    "name": "Makke Pant Men Long",
    "brand": "Lundhags",
    "mpn": null,
@@ -1369,51 +1503,11 @@
     }
    ],
    "facts": {
-    "material": [
+    "weight": [
      {
-      "value": "65% genanvendt polyester, 35% økologisk bomuld · 93% polyamid, 7% elastan · 76% polyamid",
-      "found": "fibre percentages",
-      "via": "product text",
-      "shop": "eventyrsport.dk",
-      "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
-      "date": "2026-12-25"
-     }
-    ],
-    "waterproof": [
-     {
-      "value": "Water-repellent, not rated waterproof",
-      "found": "vandafvisende",
-      "via": "product text",
-      "shop": "eventyrsport.dk",
-      "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
-      "date": "2026-12-25"
-     }
-    ],
-    "stretch": [
-     {
-      "value": "Stretch mentioned",
-      "found": "strækbart",
-      "via": "product text",
-      "shop": "eventyrsport.dk",
-      "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
-      "date": "2026-12-25"
-     }
-    ],
-    "ventilation": [
-     {
-      "value": "Zip vents",
-      "found": "ventilationsåbninger",
-      "via": "product text",
-      "shop": "eventyrsport.dk",
-      "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
-      "date": "2026-12-25"
-     }
-    ],
-    "pockets": [
-     {
-      "value": "2 hand, 2 leg (may not be all)",
-      "found": "pocket list",
-      "via": "product text",
+      "value": "600 g",
+      "found": "weight",
+      "via": "structured data",
       "shop": "eventyrsport.dk",
       "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
       "date": "2026-12-25"
@@ -1422,10 +1516,19 @@
    },
    "terms": [
     {
+     "key": "delivery",
+     "value": 25,
+     "found": "offer policy",
+     "via": "structured data",
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25"
+    },
+    {
      "key": "returnWindow",
      "value": "365 days",
-     "found": "365 dages retur",
-     "via": "page text",
+     "found": "offer policy",
+     "via": "structured data",
      "shop": "eventyrsport.dk",
      "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
      "date": "2026-12-25"
@@ -1433,20 +1536,120 @@
     {
      "key": "returnCost",
      "value": 0,
-     "found": "gratis retur",
-     "via": "page text",
+     "found": "offer policy",
+     "via": "structured data",
      "shop": "eventyrsport.dk",
      "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
      "date": "2026-12-25"
     },
     {
      "key": "delivery",
+     "value": 25,
+     "found": "offer policy",
+     "via": "structured data",
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25"
+    },
+    {
+     "key": "returnWindow",
+     "value": "365 days",
+     "found": "offer policy",
+     "via": "structured data",
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25"
+    },
+    {
+     "key": "returnCost",
      "value": 0,
-     "found": "Fri fragt",
-     "via": "page text",
+     "found": "offer policy",
+     "via": "structured data",
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25"
+    }
+   ],
+   "hints": [
+    {
+     "id": "bad4078b-ce23-4b33-bc1f-bebd0d5fe7df",
+     "key": "weight",
+     "sentence": "Vægt: ca. 505 gram Narrow Fit",
+     "value": "505 g",
      "shop": "eventyrsport.dk",
      "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
-     "date": "2026-12-25"
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "2ec17495-d81a-4b51-9abf-f4e0678b08c0",
+     "key": "weight",
+     "sentence": "Vægt 600 g Type Vandrebukser",
+     "value": "600 g",
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "b5ba576d-2745-4f65-91dd-b51aa9591df1",
+     "key": "ventilation",
+     "sentence": "Justerbar talje Ventilationsåbninger ved lårene og underbenene",
+     "value": "Ventilationsåbninger",
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "68e37478-8d03-4bef-8376-d12f9875dde1",
+     "key": "pockets",
+     "sentence": "Bukserne er udstyret med to håndlommer og to benlommer, alle med lynlås.",
+     "value": "to håndlommer, to benlommer",
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "de3014e5-207e-44de-bebb-3e0ef5b868dd",
+     "key": "pockets",
+     "sentence": "To håndlommer med lynlås To benlommer med lynlås",
+     "value": "To håndlommer, To benlommer",
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "8e232eac-6da4-4153-acfe-e14dd797b230",
+     "key": "returnWindow",
+     "sentence": "365 dages bytte Fri fragt og gratis retur",
+     "value": "365 days",
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "f9bb2f16-2707-4e16-aa35-dee9af3afb5c",
+     "key": "returnCost",
+     "sentence": "365 dages bytte Fri fragt og gratis retur",
+     "value": 0,
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25",
+     "confirmed": null
+    },
+    {
+     "id": "a3837ea2-dbc6-428a-b898-b8c54e873965",
+     "key": "delivery",
+     "sentence": "365 dages bytte Fri fragt og gratis retur",
+     "value": 0,
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25",
+     "confirmed": null
     }
    ],
    "matches": []

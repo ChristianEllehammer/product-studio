@@ -11,9 +11,7 @@ import { createServer } from '../server/server.mjs';
 const URL_ = 'https://shop.example.com/p', DAY = '2026-01-02';
 const page = (data, body = '') => `<script type="application/ld+json">${JSON.stringify(data)}</script><body>${body}</body>`;
 const simple = (body = '', data = {}) => fromHtml(page({ '@type': 'Product', name: 'Ridge Pant', offers: { price: 600, priceCurrency: 'DKK' }, ...data }, body), URL_, DAY);
-const term = (p, key) => p.terms.find((t) => t.key === key);
 const pasted = (text) => fromText(text, { name: 'Pant', date: DAY });
-const facts = (text) => pasted(text).facts;
 
 async function serve(t, options) {
   const server = createServer({ today: () => DAY, ...options });
@@ -75,54 +73,6 @@ test('3: a re-imported copy gets its own identity, and a merge can be undone', (
   assert.deepEqual(model.undoMerge(merged.products, merged.undo), both);
 });
 
-test('4: conditional free delivery keeps its condition or stays unknown', () => {
-  for (const [body, over] of [['Fri fragt på ordrer over 499 kr', 499], ['Free shipping for orders over 500', 500], ['Fri fragt over 1.000 kr', 1000]])
-    assert.equal(term(simple(body), 'delivery')?.over, over, body);
-  for (const body of ['Fri fragt til pakkeshop ved køb over 499 kr', 'Fri fragt for medlemmer', 'Free shipping over €50', 'Køb for over 499 kr og få fri fragt', 'Ingen fri fragt', 'Fri fragt*'])
-    assert.equal(term(simple(body), 'delivery'), undefined, body);
-  assert.equal(term(simple('Fri fragt og gratis retur'), 'delivery').value, 0);
-  const at = (price) => model.deliveryFor(simple('Fri fragt over 499 kr'), 'shop.example.com', price);
-  assert.deepEqual([at(600), at(400), at(499)], [0, null, null]);
-});
-
-test('5: Danish and English numbers; a delivery threshold is not a price', () => {
-  const price = (text) => pasted(text).offers[0]?.price;
-  for (const [text, value] of [['1 299 kr', 1299], ['1\u00a0299 kr', 1299], ['12\u00a0999 kr', 12999], ['DKK 12,999', 12999], ['1.299,95 kr', 1299.95], ['DKK 1,299.95', 1299.95], ['899,- ', 899], ['Fri fragt over 499 kr. Pris 899 kr', 899]])
-    assert.equal(price(text), value, text);
-  for (const text of ['Fri fragt over 499 kr', 'Fragt 39 kr', 'Str. 50 299 kr', 'Fra 299 kr', 'Spar 100 kr'])
-    assert.equal(price(text), undefined, text);
-});
-
-test('6: a denied claim is never shown as a claim', () => {
-  for (const text of ['Bukserne er ikke fuldstændigt vandtætte.', 'They are not completely waterproof.', 'Waterproof: No', 'Vandtæt: Nej', 'Non-waterproof shell', 'Vandtætte er de ikke.'])
-    assert.equal(facts(text).waterproof, undefined, text);
-  for (const [text, key] of [['No stretch.', 'stretch'], ['Stretch: No', 'stretch'], ['Uden stretchpaneler.', 'stretch'], ['Non-stretch fabric', 'stretch'], ['Har ingen ventilationslynlåse.', 'ventilation'], ['Ventilation zips: none', 'ventilation'], ['Not a slim fit.', 'fit']])
-    assert.equal(facts(text)[key], undefined, text);
-  assert.equal(facts('Water-repellent, not waterproof.').waterproof[0].value, 'Water-repellent, not rated waterproof');
-  assert.equal(facts('Vandtæt membran. 4-vejs stretch.').waterproof[0].value, 'Called waterproof, no rating');
-});
-
-test('6: a denial stays in its own sentence, heading or list item', () => {
-  const vents = simple('<h2>Specifications</h2><h3>Ikke for varmt</h3><p>Ventilationslynlåse på lårene</p>');
-  assert.equal(vents.facts.ventilation[0].value, 'Zip vents');
-  assert.equal(term(simple('<p>Fri fragt og gratis retur</p> Er størrelsen ikke på lager?'), 'returnCost').value, 0);
-  assert.equal(term(simple('Fri fragt og gratis retur Er størrelsen ikke på lager?'), 'returnCost').value, 0);
-  assert.equal(simple('<h2>Specifications</h2><ul><li>Waterproof</li><li>No</li></ul>').facts.waterproof, undefined);
-  assert.equal(simple('<h2>Specifications</h2><table><tr><td>Waterproof</td><td>No</td></tr></table>').facts.waterproof, undefined);
-});
-
-test('5: two different figures for one thing give none', () => {
-  assert.equal(facts('Weight: 610 g. Softshell weight: 400 gram').weight, undefined);
-  assert.equal(facts('Vægt: 610 g. Vægt: 610 g').weight[0].value, '610 g');
-  assert.equal(facts('Water column: 10000 mm. Water column: 20000 mm on the seat').waterproof, undefined);
-});
-
-test('5: page text that contradicts the structured weight leaves it unknown', () => {
-  const weigh = (text) => simple(`<h2>Specifications</h2><p>Weight: ${text}</p>`, { weight: { value: '600 g' } }).facts.weight;
-  assert.equal(weigh('505 g'), undefined);
-  assert.equal(weigh('597 g')[0].value, '600 g');
-});
-
 test('7: every offer is read, so the one in stock is not hidden', () => {
   const stock = (s) => `https://schema.org/${s}`;
   const p = simple('', { offers: [{ price: 1500, priceCurrency: 'DKK', availability: stock('OutOfStock') }, { price: 900, priceCurrency: 'DKK', availability: stock('InStock') }] });
@@ -141,16 +91,9 @@ test('8: men’s and women’s trousers are not one product', () => {
   assert.equal(model.matchProducts(make('Ridge Men'), make('Ridge Herrebukser')), 'possible');
 });
 
-test('9: denied or conditional free returns are unknown', () => {
-  for (const body of ['Ingen gratis returnering', 'Ikke gratis retur', 'No free returns', 'Gratis retur i butik', 'For at få gratis returfragt skal du bruge vores label', 'Gratis retur for medlemmer'])
-    assert.equal(term(simple(body), 'returnCost'), undefined, body);
-  assert.equal(term(simple('Gratis retur'), 'returnCost').value, 0);
-  assert.equal(term(simple('Ingen 30 dages returret'), 'returnWindow'), undefined);
-  assert.equal(term(simple('365 dages bytte'), 'returnWindow'), undefined, 'exchange is not return');
-});
-
 test('10: an incomplete total never ranks ahead of a complete one', () => {
-  const p = simple('Fri fragt over 100 kr');
+  const p = simple();
+  p.terms.push({ key: 'delivery', value: 0, over: 100, shop: 'shop.example.com', url: URL_, date: DAY, via: 'entered by you' });
   p.offers.push({ ...p.offers[0], shop: 'other.example.com', url: 'https://other.example.com/p', price: 300 });
   const best = model.cheapestSwap(p, '', { refund: 500, returnCost: 0 });
   assert.deepEqual([best.offer.shop, best.cost.missing], ['shop.example.com', []]);
@@ -172,7 +115,7 @@ test('11: the connection uses the checked DNS answer', async (t) => {
 
 test('12: an empty owned entry does not blank your pair', () => {
   for (const owned of [{}, { facts: {} }, { refund: -1 }])
-    assert.equal(model.importComparison({ format: 'product-studio/comparison', version: 2, products: [], owned }).owned, null);
+    assert.equal(model.importComparison({ format: 'product-studio/comparison', version: 3, products: [], owned }).owned, null);
 });
 
 test('13: letters split between chunks arrive whole', async (t) => {
