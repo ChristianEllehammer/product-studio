@@ -92,14 +92,34 @@ function requestOnce(url, { signal, maxBytes, lookup }) {
   });
 }
 
+// A robots.txt pattern ("*" wildcards, optional "$" end) matched left to right: no backtracking.
+function patternMatches(pattern, path) {
+  const anchored = pattern.endsWith('$');
+  const [first, ...rest] = (anchored ? pattern.slice(0, -1) : pattern).split('*');
+  if (!path.startsWith(first)) return false;
+  let at = first.length;
+  if (!rest.length) return !anchored || at === path.length;
+  const last = anchored ? rest.pop() : null;
+  for (const part of rest) {
+    const found = path.indexOf(part, at);
+    if (found < 0) return false;
+    at = found + part.length;
+  }
+  return last === null || (path.length - last.length >= at && path.endsWith(last));
+}
+
+const MAX_RULES = 1000, MAX_RULE = 500, MAX_PATH = 4000;
+
 // Minimal robots.txt: the groups for our name or "*", longest matching rule wins, Allow on a tie.
+// Rules we cannot afford to evaluate mean "do not fetch".
 export function robotsAllows(text, path) {
   const groups = [];
   let current = null, inAgents = false;
-  for (const raw of text.split(/\r?\n/)) {
-    const match = raw.replace(/#.*/, '').match(/^\s*([a-z-]+)\s*:\s*(.*?)\s*$/i);
-    if (!match) continue;
-    const key = match[1].toLowerCase(), value = match[2];
+  for (const raw of text.split('\n')) {
+    const line = raw.split('#', 1)[0];
+    const colon = line.indexOf(':');
+    if (colon < 0) continue;
+    const key = line.slice(0, colon).trim().toLowerCase(), value = line.slice(colon + 1).trim();
     if (key === 'user-agent') {
       if (!inAgents) groups.push(current = { agents: [], rules: [] });
       current.agents.push(value.toLowerCase()); inAgents = true;
@@ -110,11 +130,12 @@ export function robotsAllows(text, path) {
   }
   let mine = groups.filter((g) => g.agents.some((a) => a !== '*' && a && 'productstudio'.startsWith(a)));
   if (!mine.length) mine = groups.filter((g) => g.agents.includes('*'));
+  const rules = mine.flatMap((g) => g.rules);
+  if (rules.length > MAX_RULES || rules.some((r) => r.value.length > MAX_RULE) || path.length > MAX_PATH) return false;
   let best = { length: -1, allow: true };
-  for (const rule of mine.flatMap((g) => g.rules)) {
-    const pattern = rule.value.replace(/\*+/g, '*').replace(/[.+?^{}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\$(?!$)/g, '\\$');
-    if (new RegExp('^' + pattern).test(path) && (rule.value.length > best.length || (rule.value.length === best.length && rule.allow)))
-      best = { length: rule.value.length, allow: rule.allow };
+  for (const { value, allow } of rules) {
+    if (patternMatches(value, path) && (value.length > best.length || (value.length === best.length && allow)))
+      best = { length: value.length, allow };
   }
   return best.allow;
 }

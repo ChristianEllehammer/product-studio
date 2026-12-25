@@ -1,11 +1,9 @@
-import { FACTS, TERMS, addShopTerms, mergeProducts, matchProducts, describeMatch, factOf, termOf, sizesOf, shopOffers, cheapestSwap, deliveryFor, cleanProduct, cleanOwned, exportComparison, importComparison, safeUrl } from './lib/model.js';
+import { FACTS, TERMS, addShopTerms, addProduct, mergePair, undoMerge, canUndo, uniqueIds, compareSwaps, matchProducts, describeMatch, factOf, termOf, sizesOf, shopOffers, cheapestSwap, deliveryFor, cleanProduct, cleanOwned, exportComparison, importComparison, safeUrl } from './lib/model.js';
 
 const $ = (s) => document.querySelector(s);
 const KEY = 'product-studio/v2', OWNED = 'product-studio/owned';
 const today = () => new Date().toISOString().slice(0, 10);
 const kr = (n, currency = 'DKK') => `${Math.round(n).toLocaleString('en-GB')} ${currency === 'DKK' ? 'kr' : currency ?? ''}`;
-// In stock comes first: an unbuyable bargain must not head the list.
-const rank = ({ swap }) => (!swap ? 2e9 : swap.cost.total + (swap.offer.stock === 'out of stock' ? 1e9 : 0));
 const wide = matchMedia('(min-width: 900px)');
 
 // Elements are built with text nodes only, so shop text can never become markup.
@@ -24,7 +22,8 @@ function h(tag, props = {}, ...children) {
 const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 const stored = read(KEY) ?? {};
 const state = {
-  products: (Array.isArray(stored.products) ? stored.products : []).map(cleanProduct).filter(Boolean),
+  products: uniqueIds((Array.isArray(stored.products) ? stored.products : []).map(cleanProduct).filter(Boolean)),
+  undo: stored.undo?.originals && stored.undo.merged ? stored.undo : null,
   size: typeof stored.size === 'string' ? stored.size : '',
   apart: Array.isArray(stored.apart) ? stored.apart : [],
   owned: cleanOwned(read(OWNED)) ?? { name: null, refund: null, returnCost: null, facts: {} },
@@ -34,22 +33,16 @@ const state = {
 function say(message) { $('#status').textContent = message; }
 function save() {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ products: state.products, size: state.size, apart: state.apart }));
+    localStorage.setItem(KEY, JSON.stringify({ products: state.products, size: state.size, apart: state.apart, undo: state.undo }));
     localStorage.setItem(OWNED, JSON.stringify(state.owned));
   } catch { say('This browser will not store data. Export before you close the page.'); }
 }
 
-function addProduct(incoming) {
-  const twin = state.products.findIndex((p) => matchProducts(p, incoming) === 'exact');
-  if (twin >= 0) {
-    state.products[twin] = mergeProducts(state.products[twin], incoming, today());
-    return `${state.products[twin].name}: same product, now with ${shopOffers(state.products[twin]).length} shop offer(s).`;
-  }
-  // Terms already read or entered for this shop also cover the new product.
-  for (const t of state.products.flatMap((p) => p.terms))
-    if (incoming.offers.some((o) => o.shop === t.shop) && !incoming.terms.some((x) => x.shop === t.shop && x.key === t.key)) incoming.terms.push({ ...t });
-  state.products.push(incoming);
-  return `Added ${incoming.name}.`;
+function add(incoming) {
+  const result = addProduct(state.products, incoming, today());
+  state.products = result.products;
+  if (result.undo) state.undo = result.undo;
+  return result.message;
 }
 
 // ---------- rendering ----------
@@ -97,7 +90,7 @@ function ledgerRow({ p, swap }) {
   const sum = h('dl', { class: 'sum' }, cost.parts.map((part) => h('div', { class: part.amount === null ? 'missing' : '' },
     h('dt', {}, part.label), h('dd', {}, part.amount === null ? '?' : part.amount < 0 ? `− ${kr(-part.amount)}` : kr(part.amount)))));
   return h('li', {}, head,
-    h('p', { class: 'total' }, h('strong', {}, cost.total < 0 ? `${kr(-cost.total)} back` : kr(cost.total)), h('span', {}, cost.missing.length ? ` so far · ${cost.missing.join(', ')} unknown` : ' all in')),
+    h('p', { class: cost.missing.length ? 'total open' : 'total' }, cost.missing.length > 0 && h('b', {}, 'Incomplete'), h('strong', {}, cost.total < 0 ? `${kr(-cost.total)} back` : kr(cost.total)), h('span', {}, cost.missing.length ? ` without ${cost.missing.join(', ')}` : ' all in')),
     sum,
     h('p', { class: 'offer' }, `${offer.stock === 'out of stock' ? 'Out of stock' : offer.stock === 'in stock' ? 'In stock' : 'Stock unknown'} at `, sourceLine(offer),
       offer.max > offer.price ? ` · ${kr(offer.price)}–${kr(offer.max)} by size and colour` : '',
@@ -135,18 +128,19 @@ function renderMatches() {
   $('#matches').replaceChildren(...found.map(({ a, b, pair }) => h('div', { class: 'match' },
     h('p', {}, `“${title(a)}” and “${title(b)}” have matching names. Same product?`),
     h('p', { class: 'quiet' }, `There is ${describeMatch(a, b).note.replace('. Matched on brand and name only', '')}.`, FACTS.filter(([k]) => (k === 'material' || k === 'weight') && a.facts[k] && b.facts[k] && factOf(a, k).best.value !== factOf(b, k).best.value).map(([k, label]) => k === 'material' ? ' Material differs.' : ` ${label}: ${factOf(a, k).best.value} against ${factOf(b, k).best.value}.`)),
-    h('button', { type: 'button', onclick: () => { state.products = state.products.filter((p) => p.id !== b.id).map((p) => (p.id === a.id ? mergeProducts(a, b, today()) : p)); say('Merged into one product.'); changed(); } }, 'Treat as one'),
+    h('button', { type: 'button', onclick: () => { Object.assign(state, mergePair(state.products, a.id, b.id, today())); say('Merged into one product.'); changed(); $('#undo').focus(); } }, 'Treat as one'),
     h('button', { type: 'button', onclick: () => { state.apart.push(pair); changed(); } }, 'Keep apart'))));
 }
 
 function render() {
   const focus = document.activeElement?.dataset?.focus;
   const ranked = state.products.map((p) => ({ p, swap: cheapestSwap(p, state.size, state.owned) }))
-    .sort((a, b) => rank(a) - rank(b));
+    .sort((a, b) => compareSwaps(a.swap, b.swap));
   const any = ranked.length > 0;
   $('#empty').hidden = any;
   $('#cost').hidden = $('#facts').hidden = !any;
   renderMatches();
+  $('#undo').hidden = !canUndo(state.products, state.undo);
   $('#ledger').replaceChildren(...ranked.map(ledgerRow));
   $('#compare').replaceChildren(...(any ? [renderCompare(ranked.map((r) => r.p))] : []));
   $('#sizes').replaceChildren(...[...new Set(state.products.flatMap(sizesOf))].map((s) => h('option', { value: s })));
@@ -234,7 +228,7 @@ for (const form of [$('#url-form'), $('#text-form')]) {
       const { product } = await post(Object.fromEntries(new FormData(form)));
       const clean = cleanProduct(product);
       if (!clean) throw new Error('No product was found.');
-      const message = addProduct(clean);
+      const message = add(clean);
       form.reset();
       $('#add').close();
       say(message);
@@ -260,6 +254,12 @@ $('#owned-form').addEventListener('input', (event) => {
   state.size = f.size.value.trim();
   changed();
 });
+$('#undo').addEventListener('click', () => {
+  state.products = undoMerge(state.products, state.undo);
+  state.undo = null;
+  say('The merge is undone.');
+  changed();
+});
 $('#only-diff').addEventListener('change', (e) => { state.onlyDiff = e.target.checked; render(); });
 wide.addEventListener('change', render);
 
@@ -275,7 +275,7 @@ $('#export-save').addEventListener('click', () => {
 
 function load(data) {
   const next = importComparison(data);
-  const messages = next.products.map(addProduct);
+  const messages = next.products.map(add);
   if (next.size && !state.size) state.size = next.size;
   if (next.owned) state.owned = next.owned;
   fillOwned();

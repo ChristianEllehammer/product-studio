@@ -21,7 +21,12 @@ export const variantKey = (v) => (v.gtin ? `g:${gtinKey(v.gtin)}` : `v:${(v.colo
 export const emptyProduct = (name, brand) => ({ id: crypto.randomUUID(), name, brand: brand ?? null, mpn: null, variants: [], offers: [], facts: {}, terms: [], matches: [] });
 
 const norm = (s) => (s ?? '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9æø ]+/g, ' ').replace(/\s+/g, ' ').trim();
-const FILLER = new Set(['mens', 'men', 'herre', 'herrebukser', 'bukser', 'pant', 'pants', 'trousers', 'trouser', 'm', 'ms']);
+const GENDERS = { men: ['men', 'mens', 'herre', 'herrer', 'herrebukser', 'm', 'ms'], women: ['women', 'womens', 'dame', 'damer', 'damebukser', 'kvinder', 'w', 'ws'] };
+const genderOf = (p) => {
+  const found = norm(p.name.replace(/[’']/g, '')).split(' ');
+  return Object.keys(GENDERS).find((g) => found.some((w) => GENDERS[g].includes(w))) ?? null;
+};
+const FILLER = new Set([...GENDERS.men, ...GENDERS.women, 'bukser', 'pant', 'pants', 'trousers', 'trouser', 'm', 'ms']);
 const words = (p) => new Set(norm(p.name).split(' ').filter((w) => w && !FILLER.has(w) && !norm(p.brand).split(' ').includes(w)));
 
 export function matchProducts(a, b) {
@@ -31,6 +36,8 @@ export function matchProducts(a, b) {
   const mpn = (p) => (p.mpn ?? '').replace(/\s+/g, '').toLowerCase();
   if (brands && mpn(a) && mpn(a) === mpn(b)) return 'exact';
   if (a.brand && b.brand && !brands) return 'none';
+  const men = genderOf(a), other = genderOf(b);
+  if (men && other && men !== other) return 'none';
   const x = words(a), y = words(b);
   return x.size && x.size === y.size && [...x].every((w) => y.has(w)) ? 'possible' : 'none';
 }
@@ -96,10 +103,10 @@ export function termOf(p, shop, key) {
   return list.find((t) => t.via === 'entered by you') ?? list[0] ?? null;
 }
 
-// Free delivery "over N" applies only to prices of at least N; otherwise the cost is unknown.
+// Free delivery "over N" applies only to prices above N; otherwise the cost is unknown.
 export function deliveryFor(p, shop, price) {
   const term = termOf(p, shop, 'delivery');
-  return !term || (term.over && price < term.over) ? null : term.value;
+  return !term || (term.over && price <= term.over) ? null : term.value;
 }
 
 export const sizesOf = (p) => [...new Set(p.variants.map((v) => v.size).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'da', { numeric: true }));
@@ -142,8 +149,13 @@ export function replacementCost(offer, { delivery, owned }) {
 
 export function cheapestSwap(p, size, owned) {
   const options = shopOffers(p, size).map((offer) => ({ offer, cost: replacementCost(offer, { delivery: deliveryFor(p, offer.shop, offer.price), owned }) })).filter((o) => o.cost);
-  const stocked = options.filter((o) => o.offer.stock !== 'out of stock');
-  return (stocked.length ? stocked : options).sort((a, b) => a.cost.total - b.cost.total)[0] ?? null;
+  return options.sort(compareSwaps)[0] ?? null;
+}
+
+// Buyable first, then complete totals: a total with unknown parts is not comparable with a whole one.
+export function compareSwaps(a, b) {
+  const tier = (o) => (!o ? 4 : (o.offer.stock === 'out of stock' ? 2 : 0) + (o.cost.missing.length ? 1 : 0));
+  return tier(a) - tier(b) || (a?.cost.total ?? 0) - (b?.cost.total ?? 0);
 }
 
 // Imported files are untrusted: rebuild every object field by field.
@@ -179,12 +191,61 @@ export function cleanProduct(p) {
 export function cleanOwned(o) {
   if (!o || typeof o !== 'object') return null;
   const facts = Object.fromEntries(FACTS.map(([k]) => [k, text(o.facts?.[k], 200)]).filter(([, v]) => v));
-  return { name: text(o.name, 120), refund: amount(o.refund), returnCost: amount(o.returnCost), facts };
+  const out = { name: text(o.name, 120), refund: amount(o.refund), returnCost: amount(o.returnCost), facts };
+  // An entry with nothing in it is no entry, so importing it cannot blank what you typed.
+  return out.name || out.refund !== null || out.returnCost !== null || Object.keys(facts).length ? out : null;
+}
+
+// Two records never share an id: removing or merging one must not touch the other.
+export function uniqueIds(products) {
+  const seen = new Set();
+  return products.map((p) => {
+    const out = seen.has(p.id) ? { ...p, id: crypto.randomUUID() } : p;
+    seen.add(out.id);
+    return out;
+  });
+}
+
+const content = ({ id, ...rest }) => JSON.stringify(rest);
+
+export function addProduct(products, incoming, date) {
+  if (products.some((p) => content(p) === content(incoming))) return { products, message: `${incoming.name} is already here.` };
+  const twin = products.findIndex((p) => matchProducts(p, incoming) === 'exact');
+  if (twin >= 0) {
+    const merged = mergeProducts(products[twin], incoming, date);
+    return { products: products.map((p, i) => (i === twin ? merged : p)), message: `${merged.name}: same product, now with ${shopOffers(merged).length} shop offer(s).`, undo: undoFor(products[twin], incoming, merged) };
+  }
+  // Terms already read or entered for this shop also cover the new product.
+  const added = structuredClone(incoming);
+  if (products.some((p) => p.id === added.id)) added.id = crypto.randomUUID();
+  for (const t of products.flatMap((p) => p.terms))
+    if (added.offers.some((o) => o.shop === t.shop) && !added.terms.some((x) => x.shop === t.shop && x.key === t.key)) added.terms.push({ ...t });
+  return { products: [...products, added], message: `Added ${added.name}.` };
+}
+
+// An undo holds the two records as they were, and the merged one so that later edits are not lost.
+function undoFor(first, second, merged) {
+  const other = structuredClone(second);
+  if (other.id === first.id) other.id = crypto.randomUUID();
+  return { originals: [structuredClone(first), other], merged: structuredClone(merged) };
+}
+export function mergePair(products, firstId, secondId, date) {
+  const i = products.findIndex((p) => p.id === firstId);
+  const j = products.findIndex((p, n) => n !== i && p.id === secondId);
+  if (i < 0 || j < 0) return { products, undo: null };
+  const merged = mergeProducts(products[i], products[j], date);
+  return { products: products.flatMap((p, n) => (n === j ? [] : [n === i ? merged : p])), undo: undoFor(products[i], products[j], merged) };
+}
+export const canUndo = (products, undo) => Boolean(undo) && products.some((p) => JSON.stringify(p) === JSON.stringify(undo.merged));
+export function undoMerge(products, undo) {
+  if (!canUndo(products, undo)) return products;
+  return products.flatMap((p) => (JSON.stringify(p) === JSON.stringify(undo.merged) ? structuredClone(undo.originals) : [p]));
 }
 export function exportComparison({ products, size, owned }, includeOwned = false) {
   return { format: 'product-studio/comparison', version: 2, size, products, ...(includeOwned && owned ? { owned } : {}) };
 }
 export function importComparison(data) {
   if (data?.format !== 'product-studio/comparison' || data.version !== 2 || !Array.isArray(data.products)) throw new Error('This is not a Product Studio comparison file.');
-  return { products: data.products.slice(0, 40).map(cleanProduct).filter(Boolean), size: text(data.size, 30) ?? '', owned: cleanOwned(data.owned) };
+  // Ids in a file are not trusted: every imported record gets its own.
+  return { products: data.products.slice(0, 40).map(cleanProduct).filter(Boolean).map((p) => ({ ...p, id: crypto.randomUUID() })), size: text(data.size, 30) ?? '', owned: cleanOwned(data.owned) };
 }

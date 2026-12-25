@@ -4,7 +4,7 @@
  "size": "",
  "products": [
   {
-   "id": "5a109b19-cb8e-47ac-b7e7-d9b17b7ed238",
+   "id": "7404ca6b-3783-4737-860e-9e2e1acf3326",
    "name": "Nordwand Pro Pants",
    "brand": "RevolutionRace",
    "mpn": "11028_4784",
@@ -120,18 +120,29 @@
      "over": 800
     },
     {
-     "key": "returnCost",
+     "key": "returnWindow",
+     "value": "until 31/01/27",
+     "found": "returret indtil 31/01/27",
+     "via": "page text",
+     "shop": "revolutionrace.dk",
+     "url": "https://www.revolutionrace.dk/kundeservice/returnering-ombytning-produktreklamationer",
+     "date": "2026-12-25"
+    },
+    {
+     "key": "delivery",
      "value": 0,
-     "found": "gratis returnering",
+     "over": 800,
+     "found": "Fri fragt over 800",
      "via": "page text",
      "shop": "revolutionrace.dk",
      "url": "https://www.revolutionrace.dk/kundeservice/returnering-ombytning-produktreklamationer",
      "date": "2026-12-25"
     }
-   ]
+   ],
+   "matches": []
   },
   {
-   "id": "cf03ab75-8fc6-4fa3-9686-780a1b9d313b",
+   "id": "cbc92c28-55b1-4e9f-8bf2-a71ab110f635",
    "name": "Cyclone Zip-up 3L Pants",
    "brand": "RevolutionRace",
    "mpn": "10745_2891",
@@ -246,15 +257,6 @@
      "date": "2026-12-25"
     },
     {
-     "key": "returnCost",
-     "value": 0,
-     "found": "gratis returnering",
-     "via": "page text",
-     "shop": "revolutionrace.dk",
-     "url": "https://www.revolutionrace.dk/kundeservice/returnering-ombytning-produktreklamationer",
-     "date": "2026-12-25"
-    },
-    {
      "key": "delivery",
      "value": 0,
      "over": 800,
@@ -264,10 +266,11 @@
      "url": "https://www.revolutionrace.dk/kundeservice/returnering-ombytning-produktreklamationer",
      "date": "2026-12-25"
     }
-   ]
+   ],
+   "matches": []
   },
   {
-   "id": "2eb53ca9-bdf9-4542-9159-38c31fdb910b",
+   "id": "5acef6eb-742a-41ef-9172-f14a4e9b3d85",
    "name": "Keb Trousers Men Long",
    "brand": "Fjällräven",
    "mpn": null,
@@ -875,10 +878,11 @@
      "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
      "date": "2026-12-25"
     }
-   ]
+   ],
+   "matches": []
   },
   {
-   "id": "4cc5b2d6-a006-43de-9e23-8036a7eb2308",
+   "id": "c1fe08fd-40ba-426b-b5e8-071944b32c80",
    "name": "Mens Keb Trousers Long",
    "brand": "Fjällräven",
    "mpn": null,
@@ -921,16 +925,6 @@
      {
       "value": "65% polyester, 35% bomuld · 63% nylon, 26% polyester, 11% elastan",
       "found": "fibre percentages",
-      "via": "product text",
-      "shop": "friluftsland.dk",
-      "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
-      "date": "2026-12-25"
-     }
-    ],
-    "weight": [
-     {
-      "value": "610 g",
-      "found": "Vægt: 610 g",
       "via": "product text",
       "shop": "friluftsland.dk",
       "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
@@ -998,10 +992,11 @@
      "date": "2026-12-25",
      "over": 799
     }
-   ]
+   ],
+   "matches": []
   },
   {
-   "id": "2e3200a1-2ab7-4f11-bb92-0038a5ec7e58",
+   "id": "2fc292f6-98e6-400b-8fbb-d1a0a66d129c",
    "name": "Mens Precip Eco Pant",
    "brand": "Marmot",
    "mpn": null,
@@ -1091,10 +1086,11 @@
      "date": "2026-12-25",
      "over": 799
     }
-   ]
+   ],
+   "matches": []
   },
   {
-   "id": "37ba8e8f-8c2b-43e8-b6b7-90ed71b13fa1",
+   "id": "02d3f8e0-a9d9-4c42-958d-d91bc87e36f2",
    "name": "Makke Pant Men Long",
    "brand": "Lundhags",
    "mpn": null,
@@ -1383,16 +1379,6 @@
       "date": "2026-12-25"
      }
     ],
-    "weight": [
-     {
-      "value": "600 g",
-      "found": "weight",
-      "via": "structured data",
-      "shop": "eventyrsport.dk",
-      "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
-      "date": "2026-12-25"
-     }
-    ],
     "waterproof": [
      {
       "value": "Water-repellent, not rated waterproof",
@@ -1462,7 +1448,8 @@
      "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
      "date": "2026-12-25"
     }
-   ]
+   ],
+   "matches": []
   }
  ]
 }

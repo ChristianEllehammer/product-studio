@@ -146,10 +146,15 @@ async function seeded(options) {
   await p.locator('#ledger li').first().waitFor();
   return p;
 }
+// Every total is either a plain amount or marked incomplete: no stray characters.
+const checkTotals = async (p) => {
+  for (const t of await p.locator('#ledger .total').allTextContents()) assert.match(t, /^(Incomplete)?[1-9][\d,]* kr|^(Incomplete)?0 kr/, t);
+};
 const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 for (const [width, height, colorScheme] of [[1440, 900, 'light'], [1440, 900, 'dark'], [390, 844, 'light'], [390, 844, 'dark'], [320, 700, 'light'], [768, 900, 'light']]) {
   const p = await seeded({ width, height, colorScheme });
+  await checkTotals(p);
   assert.equal(await overflow(p), 0, `no sideways scroll at ${width}`);
   if (width === 1440 || width === 390) {
     await p.screenshot({ path: join(out, `after-${width}-${colorScheme}.png`) });

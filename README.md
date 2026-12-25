@@ -30,6 +30,8 @@ Choose **Open the trousers example**, or add a product by its page address or by
 
 - The example holds prices and facts read on 2026-12-25 from revolutionrace.dk, eventyrsport.dk and
   friluftsland.dk. They go out of date; check the shop before buying.
+- When a page limits, conditions or contradicts a statement (free returns only with the shop's
+  label, two different weights), the fact is shown as unknown. This loses some true facts.
 - Extraction rules are written for Danish and English trouser pages. They record what the page says,
   not whether it is true. Pocket lists may be incomplete.
 - RevolutionRace pages give no size or product number, so size stock there is not confirmed.

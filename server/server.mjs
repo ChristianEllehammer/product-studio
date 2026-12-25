@@ -3,10 +3,11 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createFetcher, checkUrl, FetchError } from './safefetch.mjs';
-import { fromHtml, fromText, termsFromHtml, shopName, ExtractError } from './extract.mjs';
+import { shopName, ExtractError } from './extract.mjs';
+import { runExtract } from './run-extract.mjs';
 
 const root = fileURLToPath(new URL('../public/', import.meta.url));
-const FILES = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/lib/model.js': ['lib/model.js', 'text/javascript'], '/example.json': ['example.json', 'application/json'] };
+const FILES = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/lib/model.js': ['lib/model.js', 'text/javascript'], '/lib/numbers.js': ['lib/numbers.js', 'text/javascript'], '/example.json': ['example.json', 'application/json'] };
 const HEADERS = { 'content-security-policy': "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'", 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' };
 
 export function createServer({ fetchPage = createFetcher(), today = () => new Date().toISOString().slice(0, 10) } = {}) {
@@ -24,23 +25,26 @@ export function createServer({ fetchPage = createFetcher(), today = () => new Da
       if (req.method !== 'POST' || path !== '/api/import') return send(404, { error: 'Not found.' });
       if (req.headers.origin && req.headers.origin !== `http://${host}`) return send(403, { error: 'Unknown origin.' });
       if (!/^application\/json/.test(req.headers['content-type'] || '')) return send(415, { error: 'Send JSON.' });
-      let raw = '';
+      // Join the bytes before decoding: a letter may be split between two chunks.
+      const chunks = [];
+      let size = 0;
       for await (const chunk of req) {
-        raw += chunk;
-        if (raw.length > 1_500_000) return send(413, { error: 'The pasted text is too long.' });
+        size += chunk.length;
+        if (size > 1_500_000) return send(413, { error: 'The pasted text is too long.' });
+        chunks.push(chunk);
       }
-      const body = JSON.parse(raw);
+      const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
       const str = (v) => (typeof v === 'string' ? v.trim() : '');
       if (str(body.text)) {
         const url = str(body.url) ? checkUrl(str(body.url)).href : null;
-        return send(200, { product: fromText(str(body.text), { name: str(body.name), brand: str(body.brand), shop: str(body.shop), url, date: today() }) });
+        return send(200, { product: await runExtract('fromText', [str(body.text), { name: str(body.name), brand: str(body.brand), shop: str(body.shop), url, date: today() }]) });
       }
       const page = await fetchPage(str(body.url));
       if (str(body.shop)) {
         if (shopName(page.url) !== str(body.shop)) throw new ExtractError(`That page is not on ${str(body.shop)}.`);
-        return send(200, { terms: termsFromHtml(page.html, page.url, today()) });
+        return send(200, { terms: await runExtract('termsFromHtml', [page.html, page.url, today()]) });
       }
-      return send(200, { product: fromHtml(page.html, page.url, today()) });
+      return send(200, { product: await runExtract('fromHtml', [page.html, page.url, today()]) });
     } catch (error) {
       if (error instanceof FetchError) return send(422, { error: error.message, code: error.code });
       if (error instanceof ExtractError) return send(422, { error: error.message, code: 'extract' });

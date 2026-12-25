@@ -48,6 +48,8 @@ label.check { display: flex; align-items: center; gap: .5rem; min-height: 2.75re
 .ledger > li { display: grid; gap: .25rem 1.5rem; padding: 1rem 0; border-bottom: 1px solid var(--rule); }
 .who { display: flex; justify-content: space-between; align-items: start; gap: .5rem; }
 .total { margin: 0; color: var(--secondary); font-size: .875rem; }
+.total b { display: block; color: var(--warn); font-size: .8125rem; }
+.total.open strong { color: var(--secondary); }
 .total strong { color: var(--ink); font-size: 1.75rem; line-height: 1.2; letter-spacing: -.01em; }
 /* The receipt: each part of the swap, with unknown parts left visibly open. */
 .sum { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem; margin: 0; align-content: start; }
