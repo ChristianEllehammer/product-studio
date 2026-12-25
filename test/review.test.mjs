@@ -4,13 +4,14 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import https from 'node:https';
 import * as model from '../public/lib/model.js';
+import { stateWith, only, tick } from './helpers.mjs';
 import { fromHtml, fromText } from '../server/extract.mjs';
 import { robotsAllows, createFetcher, publicLookup } from '../server/safefetch.mjs';
 import { createServer } from '../server/server.mjs';
 
 const URL_ = 'https://shop.example.com/p', DAY = '2026-01-02';
 const page = (data, body = '') => `<script type="application/ld+json">${JSON.stringify(data)}</script><body>${body}</body>`;
-const simple = (body = '', data = {}) => fromHtml(page({ '@type': 'Product', name: 'Ridge Pant', offers: { price: 600, priceCurrency: 'DKK' }, ...data }, body), URL_, DAY);
+const simple = (body = '', data = {}) => fromHtml(page({ '@type': 'Product', name: 'Ridge Pant', offers: { price: 600, priceCurrency: 'DKK', availability: 'https://schema.org/InStock' }, ...data }, body), URL_, DAY);
 const pasted = (text) => fromText(text, { name: 'Pant', date: DAY });
 
 async function serve(t, options) {
@@ -59,25 +60,27 @@ test('2: a reading that does not finish is stopped', async () => {
   assert.ok(Date.now() - started < 3000);
 });
 
-test('3: a re-imported copy gets its own identity, and a merge can be undone', () => {
-  const original = pasted('100% nylon 500 kr');
-  const file = model.exportComparison({ products: [original], size: '' });
-  const [copy] = model.importComparison(JSON.parse(JSON.stringify(file))).products;
-  assert.notEqual(copy.id, original.id);
-  assert.equal(model.addProduct([original], structuredClone(original), DAY).products.length, 1, 'the identical record is not added twice');
-  const other = { ...pasted('100% nylon 450 kr'), id: original.id };
-  const both = model.addProduct([original], other, DAY).products;
-  assert.equal(new Set(both.map((p) => p.id)).size, 2);
-  const merged = model.mergePair(both, both[0].id, both[1].id, DAY);
-  assert.equal(merged.products.length, 1);
-  assert.deepEqual(model.undoMerge(merged.products, merged.undo), both);
+test('3: a re-imported copy never shares an identity, and a merge can be undone', () => {
+  const state = stateWith(pasted('100% nylon 500 kr'));
+  const file = JSON.parse(JSON.stringify(model.exportComparison(state)));
+  model.importComparison(state, file, DAY);
+  assert.equal(state.listings.length, 1, 'the identical record is not added twice');
+  file.listings[0].hints = pasted('100% nylon 450 kr').hints;
+  file.listings[0].name = 'Other pant';
+  model.importComparison(state, file, DAY);
+  assert.equal(new Set(state.listings.map((l) => l.lid)).size, 2);
+  const [a, b] = model.views(state);
+  model.merge(state, a.id, b.id, DAY);
+  assert.equal(model.views(state).length, 1);
+  model.undoMerge(state);
+  assert.equal(model.views(state).length, 2);
 });
 
 test('7: every offer is read, so the one in stock is not hidden', () => {
   const stock = (s) => `https://schema.org/${s}`;
   const p = simple('', { offers: [{ price: 1500, priceCurrency: 'DKK', availability: stock('OutOfStock') }, { price: 900, priceCurrency: 'DKK', availability: stock('InStock') }] });
-  assert.deepEqual(model.shopOffers(p).map((o) => [o.price, o.stock]), [[900, 'in stock']]);
-  const nested = simple('', { offers: { '@type': 'AggregateOffer', lowPrice: 700, highPrice: 900, offers: [{ price: 700, priceCurrency: 'DKK' }, { price: 900, priceCurrency: 'DKK' }] } });
+  assert.deepEqual(model.shopOffers(only(stateWith(p))).map((o) => [o.price, o.stock]), [[900, 'in stock']]);
+  const nested = simple('', { offers: { '@type': 'AggregateOffer', lowPrice: 700, highPrice: 900, offers: [{ price: 700, priceCurrency: 'DKK', availability: stock('InStock') }, { price: 900, priceCurrency: 'DKK', availability: stock('InStock') }] } });
   assert.deepEqual(nested.offers.map((o) => o.price), [700, 900]);
   assert.equal(simple('', { offers: { '@type': 'AggregateOffer', lowPrice: 700, highPrice: 900, priceCurrency: 'DKK' } }).offers.length, 0, 'a "from" price is not a price');
 });
@@ -93,9 +96,9 @@ test('8: men’s and women’s trousers are not one product', () => {
 
 test('10: an incomplete total never ranks ahead of a complete one', () => {
   const p = simple();
-  p.terms.push({ key: 'delivery', value: 0, over: 100, shop: 'shop.example.com', url: URL_, date: DAY, via: 'entered by you' });
+  p.terms.push({ key: 'delivery', value: 0, over: 100, shop: 'shop.example.com', url: URL_, date: DAY });
   p.offers.push({ ...p.offers[0], shop: 'other.example.com', url: 'https://other.example.com/p', price: 300 });
-  const best = model.cheapestSwap(p, '', { refund: 500, returnCost: 0 });
+  const best = model.cheapestSwap(only(stateWith(p)), '', { refund: 500, returnCost: 0 });
   assert.deepEqual([best.offer.shop, best.cost.missing], ['shop.example.com', []]);
   const complete = { offer: { stock: 'in stock' }, cost: { total: 900, missing: [] } }, open = { offer: { stock: 'in stock' }, cost: { total: 100, missing: ['delivery'] } };
   assert.ok(model.compareSwaps(complete, open) < 0);
@@ -115,7 +118,7 @@ test('11: the connection uses the checked DNS answer', async (t) => {
 
 test('12: an empty owned entry does not blank your pair', () => {
   for (const owned of [{}, { facts: {} }, { refund: -1 }])
-    assert.equal(model.importComparison({ format: 'product-studio/comparison', version: 3, products: [], owned }).owned, null);
+    assert.equal(model.importComparison(model.emptyState(), { format: 'product-studio/comparison', version: 4, listings: [], owned }, DAY).owned, null);
 });
 
 test('13: letters split between chunks arrive whole', async (t) => {

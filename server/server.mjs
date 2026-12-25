@@ -34,6 +34,7 @@ export function createServer({ fetchPage = createFetcher(), today = () => new Da
         chunks.push(chunk);
       }
       const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      if (!body || typeof body !== 'object') return send(400, { error: 'Send a JSON object.' });
       const str = (v) => (typeof v === 'string' ? v.trim() : '');
       if (str(body.text)) {
         const url = str(body.url) ? checkUrl(str(body.url)).href : null;

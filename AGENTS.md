@@ -16,7 +16,7 @@ It does not run the browser flow: `npm run test:browser` needs a Playwright Chro
 
 ## Structure
 
-- `server`: safe fetching (`safefetch.mjs`), facts (`extract.mjs`), sentences to check (`hints.mjs`), local server.
+- `server`: safe fetching (`safefetch.mjs`), facts (`extract.mjs`), offers, shipping and returns (`offers.mjs`, allow list), sentences to check (`hints.mjs`), local server.
 - `public`: the app; `lib/model.js` holds product, variant, offer, merge and cost rules.
 - `test`: `node --test`, made-up pages only, no network beyond the local machine.
 
@@ -30,6 +30,9 @@ It does not run the browser flow: `npm run test:browser` needs a Playwright Chro
 - A fact comes only from structured data (JSON-LD, a specification row) or from the user. Running
   text only becomes a sentence to check (`server/hints.mjs`). Never add phrase rules that try to
   understand prose, and never let a hint into a total, ranking or comparison.
+- Read offers, shipping and return policies by allow list. An unknown field is a doubt, not ignored.
+- Read data (`listings`) and the user's data (`entries`) stay separate; only the user withdraws an
+  entry. `test/random.test.mjs` guards this; repeat a failure with its printed `SEED`.
 - Fetch politely: keep the robots.txt check and the spacing. A shop that refuses is a limit, not
   something to work around.
 - Changes to `safefetch.mjs` need an attack-case test.

@@ -64,7 +64,7 @@ export function factHints(text, source) {
   return out;
 }
 
-const hint = (key, sentence, value, source, extra = {}) => ({ id: crypto.randomUUID(), key, sentence, value, ...extra, ...source, confirmed: null });
+const hint = (key, sentence, value, source, extra = {}) => ({ id: crypto.randomUUID(), key, sentence, value, ...extra, ...source });
 
 const CODES = { kr: null, ',-': null, dkk: 'DKK', sek: 'SEK', nok: 'NOK', eur: 'EUR', '€': 'EUR', usd: 'USD', $: 'USD', gbp: 'GBP', '£': 'GBP' };
 const BEFORE = 'DKK|SEK|NOK|EUR|USD|GBP|kr\\.|€|£|\\$', AFTER = 'kr\\.?(?!\\p{L})|,-|(?:DKK|SEK|NOK|EUR|USD|GBP)(?!\\p{L})|€|£';

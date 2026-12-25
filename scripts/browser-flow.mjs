@@ -68,11 +68,11 @@ if (live) {
   await page.keyboard.press('Escape');
   const data = await page.evaluate(async () => {
     const { exportComparison } = await import('/lib/model.js');
-    return exportComparison(JSON.parse(localStorage.getItem('product-studio/v3')));
+    return exportComparison(JSON.parse(localStorage.getItem('product-studio/v4')));
   });
   data.size = '';
   await writeFile(join(root, 'public/example.json'), JSON.stringify(trimForExample(data), null, 1) + '\n');
-  for (const p of data.products) console.log(`${p.brand} | ${p.name} | ${[...new Set(p.offers.map((o) => o.shop))]} | facts: ${Object.entries(p.facts).map(([k, v]) => `${k}=${v[0].value}`).join('; ')}`);
+  for (const p of data.listings) console.log(`${p.brand} | ${p.name} | ${[...new Set(p.offers.map((o) => o.shop))]} | facts: ${Object.entries(p.facts).map(([k, v]) => `${k}=${v[0].value}`).join('; ')}`);
   await page.context().close();
 }
 
@@ -154,12 +154,12 @@ for (const [i, frame] of frames.entries()) {
 list.push(`file 'frame-${frames.length - 1}.jpg'`);
 await writeFile(join(work, 'frames.txt'), list.join('\n'));
 console.log(`recorded ${frames.length} frames`);
-const state = await page.evaluate(() => [localStorage.getItem('product-studio/v3'), localStorage.getItem('product-studio/owned')]);
+const state = await page.evaluate(() => [localStorage.getItem('product-studio/v4'), localStorage.getItem('product-studio/owned')]);
 await page.context().close();
 
 async function seeded(options) {
   const p = await open(options);
-  await p.evaluate(([a, b]) => { localStorage.setItem('product-studio/v3', a); localStorage.setItem('product-studio/owned', b); }, state);
+  await p.evaluate(([a, b]) => { localStorage.setItem('product-studio/v4', a); localStorage.setItem('product-studio/owned', b); }, state);
   await p.reload();
   await p.locator('#ledger li').first().waitFor();
   return p;
@@ -222,7 +222,7 @@ const [download] = await Promise.all([k.waitForEvent('download'), k.getByRole('b
 const file = join(work, 'export.json');
 await download.saveAs(file);
 const exported = JSON.parse(await readFile(file, 'utf8'));
-assert.equal(exported.products.length, before);
+assert.equal(exported.listings.length, before + 1, 'the two Keb listings are one product');
 assert.equal(exported.owned, undefined, 'own pair is not exported by default');
 const ledger = await k.locator('#ledger').textContent();
 await k.context().close();
@@ -282,7 +282,7 @@ console.log('merge flows passed');
 // ---- before: the first alpha from main, given the same products by hand ----
 const alpha = join(work, 'alpha.html');
 await writeFile(alpha, execFileSync('git', ['show', 'main:index.html'], { cwd: root }));
-const items = example.products.map((p) => ({ id: p.id, name: p.name, brand: p.brand, url: p.offers[0].url, price: Math.min(...p.offers.map((o) => o.price)), owned: false, selected: true, specs: Object.fromEntries([...p.hints.filter((h) => !['price', 'returnWindow', 'returnCost', 'delivery'].includes(h.key)).reverse().map((h) => [h.key, String(h.value)]), ...Object.entries(p.facts).map(([key, v]) => [key, String(v[0].value)])]) }));
+const items = example.listings.map((p) => ({ id: p.lid, name: p.name, brand: p.brand, url: p.page, price: Math.min(...p.offers.map((o) => o.price)), owned: false, selected: true, specs: Object.fromEntries([...p.hints.filter((h) => !['price', 'returnWindow', 'returnCost', 'delivery'].includes(h.key)).reverse().map((h) => [h.key, String(h.value)]), ...Object.entries(p.facts).map(([key, v]) => [key, String(v[0].value)])]) }));
 for (const width of [1440, 390]) {
   const context = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 900 } });
   const p = await context.newPage();

@@ -22,6 +22,11 @@ Choose **Open the trousers example**, or add a product by its page address or by
   The product number, or why there is none, stays on the product.
 - Shows each fact with its source and date. What no rule finds is shown as unknown; you can add or
   correct it, and it is marked as entered by you.
+- Takes a price, delivery or return term from structured data only when every field on it is one it
+  knows and nothing is conditional (new, buyable now, everyone, DKK, home delivery to Denmark).
+  Anything else becomes a sentence to check, with the reason.
+- Keeps what you type and confirm apart from what was read, so reading a page again, importing,
+  merging and undoing a merge never remove it.
 - Computes: new price + delivery + sending the old pair back − your refund. Unknown parts are named,
   never counted as free.
 - The pair you have stays in your browser. Export leaves it out unless you ask.

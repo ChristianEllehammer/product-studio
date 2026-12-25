@@ -115,7 +115,7 @@ const MAX_RULES = 1000, MAX_RULE = 500, MAX_PATH = 4000;
 export function robotsAllows(text, path) {
   const groups = [];
   let current = null, inAgents = false;
-  for (const raw of text.split('\n')) {
+  for (const raw of text.replace(/^\uFEFF/, '').split('\n')) {
     const line = raw.split('#', 1)[0];
     const colon = line.indexOf(':');
     if (colon < 0) continue;
@@ -128,7 +128,7 @@ export function robotsAllows(text, path) {
       if (current && value) current.rules.push({ allow: key === 'allow', value });
     }
   }
-  let mine = groups.filter((g) => g.agents.some((a) => a !== '*' && a && 'productstudio'.startsWith(a)));
+  let mine = groups.filter((g) => g.agents.includes('productstudio'));
   if (!mine.length) mine = groups.filter((g) => g.agents.includes('*'));
   const rules = mine.flatMap((g) => g.rules);
   if (rules.length > MAX_RULES || rules.some((r) => r.value.length > MAX_RULE) || path.length > MAX_PATH) return false;

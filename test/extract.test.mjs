@@ -23,7 +23,7 @@ test('structured data gives variants and offers, each fact with shop and date', 
   assert.equal(p.facts.weight[0].url, 'https://www.shop.example.com/ridge');
   // Running text gives sentences to check, never facts or terms.
   assert.deepEqual([Object.keys(p.facts), p.terms], [['weight'], []]);
-  assert.deepEqual(p.hints.map((h) => [h.key, h.value, h.over, h.confirmed]), [['waterproof', '10 000 mm', undefined, null], ['stretch', '4-way stretch', undefined, null], ['fit', 'Regular fit', undefined, null], ['returnWindow', '60 days', undefined, null], ['delivery', 0, 500, null]]);
+  assert.deepEqual(p.hints.map((h) => [h.key, h.value, h.over]), [['waterproof', '10 000 mm', undefined], ['stretch', '4-way stretch', undefined], ['fit', 'Regular fit', undefined], ['returnWindow', '60 days', undefined], ['delivery', 0, 500]]);
 });
 
 test('no description or picture is kept', () => {
@@ -37,20 +37,17 @@ test('text outside the specification section and reviews is not read for product
   assert.deepEqual(p.facts, {});
 });
 
-test('specification rows with a clear name are facts, shown as written', () => {
-  const rows = '<table><tr><th>Weight</th><td>480 g</td></tr><tr><td>Vandtæt:</td><td>Nej</td></tr><tr><th>Waterproof</th><th>Breathable</th></tr><tr><td>Pockets</td><td>5</td><td>2</td></tr></table>' +
-    '<dl><dt>Materiale 1</dt><dd>100% nylon</dd><dt>Materiale 2</dt><dd>100% polyester</dd><dt>Colour</dt><dd>Moss</dd></dl>' +
-    '<div role="row"><div role="rowheader">Pasform</div><div role="cell"><span>Regular</span></div></div>';
-  const p = fromHtml(page({ '@type': 'Product', name: 'Plain Trousers' }, rows), 'https://shop.example.com/x', '2026-01-02');
-  assert.deepEqual(Object.fromEntries(Object.entries(p.facts).map(([k, v]) => [k, [v[0].value, v[0].via]])), {
-    weight: ['480 g', 'specification row'], waterproof: ['Nej', 'specification row'],
-    material: ['Materiale 1: 100% nylon · Materiale 2: 100% polyester', 'specification row'], fit: ['Regular', 'specification row'],
-  });
-  assert.deepEqual(specRows('<tr><td>a'.repeat(5000)), []);
+test('rows in the product’s own specification table are facts, shown as written', () => {
+  const read = (body) => fromHtml(page({ '@type': 'Product', name: 'Plain Trousers' }, body), 'https://shop.example.com/x', '2026-01-02');
+  const facts = (body) => Object.fromEntries(Object.entries(read(body).facts).map(([k, v]) => [k, v[0].value]));
+  assert.deepEqual(facts('<h2>Specifications</h2><table><tr><th>Weight</th><td>480 g</td></tr><tr><td>Vandtæt:</td><td>Nej</td></tr><tr><th>Waterproof</th><th>Breathable</th></tr><tr><td>Pockets</td><td>5</td><td>2</td></tr></table>'), { weight: '480 g', waterproof: 'Nej' });
+  assert.deepEqual(facts('<h2>Specifikationer</h2><dl><dt>Materiale 1</dt><dd>100% nylon</dd><dt>Materiale 2</dt><dd>100% polyester</dd></dl>'), { material: 'Materiale 1: 100% nylon · Materiale 2: 100% polyester' });
+  assert.deepEqual(facts('<h2>Specifikationer</h2><div role="table"><div role="row"><div role="rowheader">Pasform</div><div role="cell"><span>Regular</span></div></div></div>'), { fit: 'Regular' });
+  assert.deepEqual(specRows('<h2>Specifications</h2><table>' + '<tr><td>a'.repeat(5000)), []);
 });
 
 test('shop terms in the offer data are facts, for Denmark and when the offers agree', () => {
-  const offers = (value, country = 'DK') => ({ price: 900, priceCurrency: 'DKK', shippingDetails: { shippingRate: { value, currency: 'DKK' }, shippingDestination: { addressCountry: country } }, hasMerchantReturnPolicy: { applicableCountry: country, merchantReturnDays: 365, returnFees: 'https://schema.org/FreeReturn' } });
+  const offers = (value, country = 'DK') => ({ price: 900, priceCurrency: 'DKK', availability: 'https://schema.org/InStock', shippingDetails: { shippingRate: { value, currency: 'DKK' }, shippingDestination: { addressCountry: country } }, hasMerchantReturnPolicy: { applicableCountry: country, merchantReturnDays: 365, returnFees: 'https://schema.org/FreeReturn' } });
   const read = (list) => fromHtml(page({ '@type': 'Product', name: 'Pant', offers: list }), 'https://shop.example.com/x', '2026-01-02').terms.map((t) => [t.key, t.value]);
   assert.deepEqual(read([offers(25)]), [['delivery', 25], ['returnWindow', '365 days'], ['returnCost', 0]]);
   assert.deepEqual(read([offers(25), offers(39)]), [['returnWindow', '365 days'], ['returnCost', 0]]);
@@ -71,7 +68,7 @@ test('pasted text sets nothing by itself: the price is a choice', () => {
 
 test('terms from a shop returns page are sentences to check', () => {
   const hints = termsFromHtml('<p>30 days returns.</p><p>Free returns for everyone.</p>', 'https://shop.example.com/returns', '2026-01-02');
-  assert.deepEqual(hints.map((t) => [t.key, t.value, t.url, t.confirmed]), [['returnWindow', '30 days', 'https://shop.example.com/returns', null], ['returnCost', 0, 'https://shop.example.com/returns', null]]);
+  assert.deepEqual(hints.map((t) => [t.key, t.value, t.url]), [['returnWindow', '30 days', 'https://shop.example.com/returns'], ['returnCost', 0, 'https://shop.example.com/returns']]);
   assert.throws(() => termsFromHtml('<p>Hello</p>', 'https://shop.example.com/r', '2026-01-02'), /Nothing about/);
 });
 

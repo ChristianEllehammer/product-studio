@@ -58,6 +58,8 @@ label.check { display: flex; align-items: center; gap: .5rem; min-height: 2.75re
 .sum dt { font-size: .75rem; color: var(--secondary); }
 .sum dd { margin: 0; }
 .missing dd { color: var(--warn); font-weight: 700; }
+.differs { display: block; color: var(--warn); font-weight: 700; font-size: .8125rem; }
+.was { color: var(--warn); }
 .hint { font-size: .8125rem; margin-top: .25rem; border-left: 3px dashed var(--warn); padding-left: .5rem; overflow-wrap: anywhere; }
 .hint q { color: var(--ink); }
 .check-mark { color: var(--warn); font-weight: 700; }
@@ -87,8 +89,7 @@ tbody tr:last-child > * { border-bottom: 0; }
 .unknown { display: inline-block; color: var(--warn); border-bottom: 1px dashed currentColor; }
 .src { display: inline-block; margin-right: .75rem; font-size: .75rem; color: var(--secondary); }
 .offer .src { display: inline; margin: 0; font-size: inherit; }
-button.mini { min-height: 2.75rem; padding: 0 .5rem; margin-left: -.5rem; background: none; border-color: transparent; color: var(--accent); font-size: .8125rem; text-decoration: underline; }
-button.mini.differs { color: var(--warn); font-weight: 700; margin-left: -.5rem; }
+button.mini { min-height: 2.75rem; padding: 0 .5rem; margin-left: .25rem; background: none; border-color: transparent; color: var(--accent); font-size: .8125rem; text-decoration: underline; }
 .stack section { margin-top: 1.5rem; }
 .stack h3 { border-bottom: 2px solid var(--ink); padding-bottom: .25rem; }
 .stack dl { margin: 0; }
