@@ -24,6 +24,8 @@ It does not run the browser flow: `npm run test:browser` needs a Playwright Chro
 
 - The repository is public. Never commit real purchases, order numbers, names, sizes, email text,
   local paths or secrets. The owned pair in evidence is made up.
+- `vercel.json` turns off Git-triggered deployments, so a push or merge never changes the hosted
+  site. Keep it unless the owner decides to deploy.
 - Store facts with source address and date. No copied descriptions, product photos or shop logos.
 - A fact that no rule finds stays unknown. Never fill one by guessing.
 - Fetch politely: keep the robots.txt check and the spacing. A shop that refuses is a limit, not
