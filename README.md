@@ -25,6 +25,8 @@ Choose **Open the trousers example**, or add a product by its page address or by
 - Takes a price, delivery or return term from structured data only when every field on it is one it
   knows and nothing is conditional (new, buyable now, everyone, DKK, home delivery to Denmark).
   Anything else becomes a sentence to check, with the reason.
+- Every price and shop term belongs to the one listing (page or pasted text) it came from or you
+  entered it on. Listings merged into one product show their prices side by side.
 - Keeps what you type and confirm apart from what was read, so reading a page again, importing,
   merging and undoing a merge never remove it.
 - Computes: new price + delivery + sending the old pair back − your refund. Unknown parts are named,

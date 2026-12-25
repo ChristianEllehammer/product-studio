@@ -66,7 +66,9 @@ export function describeMatch(a, b) {
 // Stable text for comparing two records whatever order their fields are in.
 const canon = (v) => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort()) : x));
 const union = (lists, key = canon) => [...new Map(lists.flat().map((x) => [key(x), x])).values()];
-const hintWords = (h) => canon([h.key, h.shop, h.sentence, h.value, h.over ?? null, h.currency ?? null]);
+// A price or a shop term belongs to the one listing it was read on; a fact belongs to the product.
+const ofListing = (key) => key === 'price' || TERM_KEYS.has(key);
+const hintWords = (h) => canon([h.key, ofListing(h.key) ? h.lid : null, h.shop, h.sentence, h.value, h.over ?? null, h.currency ?? null]);
 const FACT_KEYS = new Set(FACTS.map(([k]) => k));
 const PARTS = new Set(['material', 'pockets']);
 
@@ -74,7 +76,21 @@ export const emptyState = () => ({ listings: [], merges: [], entries: [], apart:
 
 // ---------- views ----------
 
-export const shops = (p) => [...new Set([...p.offers, ...p.terms, ...p.hints.filter((h) => h.key === 'price' || TERM_KEYS.has(h.key)), ...Object.values(p.facts).flat(), ...(p.entries ?? []).filter((e) => e.shop !== 'you')].map((o) => o.shop))];
+export const shops = (p) => [...new Set([...p.offers, ...p.terms, ...p.hints.filter((h) => ofListing(h.key)), ...Object.values(p.facts).flat()].map((o) => o.shop))];
+
+// Each listing with its shop and a name that tells it apart: the shop and the end of the page
+// address, or the pasted text it came from.
+function listingsOf(list) {
+  const seen = new Map();
+  return list.map((l) => {
+    const shop = [...l.offers, ...l.terms, ...l.hints, ...Object.values(l.facts).flat()][0]?.shop ?? (l.page ? new URL(l.page).hostname.replace(/^www\./, '') : 'pasted text');
+    const slug = l.via === 'page' && l.page ? new URL(l.page).pathname.split('/').filter(Boolean).pop() : null;
+    let name = slug ? `${shop} …/${slug}` : `${shop === 'pasted text' ? shop : `${shop}, pasted text`} “${l.name}”`;
+    seen.set(name, (seen.get(name) ?? 0) + 1);
+    if (seen.get(name) > 1) name += ` (${seen.get(name)})`;
+    return { lid: l.lid, shop, name, url: l.page };
+  });
+}
 
 function view(state, id, list) {
   const lids = new Set(list.map((l) => l.lid));
@@ -87,8 +103,10 @@ function view(state, id, list) {
     id, lids: [...lids], name: list[0].name,
     brand: list.find((l) => l.brand)?.brand ?? null, mpn: list.find((l) => l.mpn)?.mpn ?? null,
     variants: union(list.map((l) => l.variants), (v) => v.key),
+    listings: listingsOf(list),
     offers: union(list.map((l) => l.offers.map((o) => ({ ...o, lid: l.lid })))), facts,
-    terms: union(list.map((l) => l.terms)), hints: union(list.map((l) => l.hints), hintWords),
+    terms: union(list.map((l) => l.terms.map((t) => ({ ...t, lid: l.lid })))),
+    hints: union(list.map((l) => l.hints.map((h) => ({ ...h, lid: l.lid }))), hintWords),
     entries: state.entries.filter((e) => lids.has(e.lid) && !e.off).sort((a, b) => b.at - a.at),
     matches: union([state.merges.filter((m) => m.moved.some((x) => lids.has(x)))], (m) => m.note),
   };
@@ -104,7 +122,8 @@ export const productById = (state, id) => views(state).find((p) => p.id === id);
 
 // A listing's content, without the ids a fresh read would give it anew.
 const content = ({ lid, group, read, hints, ...rest }) => canon({ ...rest, hints: hints.map(({ id, date, ...h }) => h) });
-const samePage = (a, b) => Boolean(a.page) && a.page === b.page && a.via === b.via;
+// Only a page can be read again. Each pasted text is its own source, whatever address it names.
+const samePage = (a, b) => a.via === 'page' && b.via === 'page' && Boolean(a.page) && a.page === b.page;
 const newListing = (incoming, date, lid = crypto.randomUUID(), group = crypto.randomUUID()) => ({ ...structuredClone(incoming), lid, group, read: date });
 
 // Listings with a shared product number belong together.
@@ -154,18 +173,18 @@ export function removeProduct(state, id) {
 
 // ---------- what you type and confirm ----------
 
-const sells = (l, shop) => [...l.offers, ...l.terms, ...l.hints].some((o) => o.shop === shop);
-
+// A price or a shop term goes on the listing you entered it for, never on a shop or a product.
+// Without one it is only accepted when the product has a single listing.
 export function enter(state, productId, entry, at) {
   const mine = state.listings.filter((l) => l.group === productId);
-  const home = mine.find((l) => sells(l, entry.shop)) ?? mine[0];
+  const home = mine.find((l) => l.lid === entry.lid) ?? (mine.length === 1 || !ofListing(entry.key) ? mine[0] : undefined);
   const clean = home && cleanEntry({ ...entry, id: crypto.randomUUID(), lid: home.lid, at, off: null });
   if (clean) state.entries.push(clean);
   return clean?.id ?? null;
 }
 // Confirming copies the sentence into your own layer, so it stays when the page changes.
 export function confirm(state, productId, hint, date, at, currency = null) {
-  return enter(state, productId, { type: 'confirmed', key: hint.key, shop: hint.shop, value: hint.value, over: hint.over, currency: hint.currency ?? currency, sentence: hint.sentence, url: hint.url, date }, at);
+  return enter(state, productId, { type: 'confirmed', lid: hint.lid, key: hint.key, shop: hint.shop, value: hint.value, over: hint.over, currency: hint.currency ?? currency, sentence: hint.sentence, url: hint.url, date }, at);
 }
 export function withdraw(state, entryId, at) {
   const entry = state.entries.find((e) => e.id === entryId);
@@ -188,11 +207,11 @@ export function factOf(p, key) {
   return { best: all[0] ?? null, all, confirmed, differs: new Set(all.map((o) => String(o.value).toLowerCase())).size > 1 };
 }
 
-// One value per term and shop: your newest replaces your older one and the page's. A page that
-// says two things about one shop says nothing.
-export function termOf(p, shop, key) {
-  const mine = p.entries.filter((e) => e.key === key && e.shop === shop);
-  const page = p.terms.filter((t) => t.shop === shop && t.key === key);
+// One value per term and listing: your newest replaces your older one and the page's. A page that
+// says two things says nothing. `at` is a listing or one of its offers.
+export function termOf(p, at, key) {
+  const mine = p.entries.filter((e) => e.key === key && e.lid === at.lid && e.shop === at.shop);
+  const page = p.terms.filter((t) => t.lid === at.lid && t.shop === at.shop && t.key === key);
   const stated = new Set(page.map((t) => canon([t.value, t.over ?? null]))).size === 1 ? page[0] : null;
   if (!mine.length) return stated;
   const best = fromEntry(mine[0]);
@@ -200,67 +219,68 @@ export function termOf(p, shop, key) {
   return { ...best, ...(older ? { replaces: older } : {}) };
 }
 
-// Sentences still waiting for your decision.
-export function openHints(p, key, shop) {
-  const taken = new Set(p.entries.map((e) => canon([e.key, e.shop, e.sentence, e.value])));
-  return p.hints.filter((h) => h.key === key && (!shop || h.shop === shop) && !taken.has(canon([h.key, h.shop, h.sentence, h.value])));
+const takenBy = (p) => new Set(p.entries.map((e) => canon([e.key, ofListing(e.key) ? e.lid : null, e.sentence, e.value])));
+const untaken = (p, hints) => { const taken = takenBy(p); return hints.filter((h) => !taken.has(canon([h.key, ofListing(h.key) ? h.lid : null, h.sentence, h.value]))); };
+
+// Sentences still waiting for your decision, on one listing or on all of them.
+export function openHints(p, key, lid) {
+  return untaken(p, p.hints.filter((h) => h.key === key && (!lid || h.lid === lid)));
 }
 
-// What another product from the same shop has for a term: a suggestion here, never a fact.
-export function sameShop(all, p, shop, key) {
-  if (termOf(p, shop, key)) return [];
+// What another page at the same shop has for a term: a suggestion here, never a fact.
+export function sameShop(all, p, at, key) {
+  if (termOf(p, at, key)) return [];
   const out = new Map();
   for (const other of all) {
-    if (other.id === p.id) continue;
-    const term = termOf(other, shop, key);
-    if (term) out.set(canon([term.value, term.over ?? null]), { key, shop, value: term.value, ...(term.over ? { over: term.over } : {}), url: term.url, date: term.date, sentence: `Same shop said this for ${[other.brand, other.name].filter(Boolean).join(' ')}`.slice(0, 195) });
+    for (const listing of other.listings) {
+      if (listing.lid === at.lid || listing.shop !== at.shop) continue;
+      const term = termOf(other, listing, key);
+      const source = other.id === p.id ? listing.name : [other.brand, other.name].filter(Boolean).join(' ');
+      if (term) out.set(canon([term.value, term.over ?? null]), { key, lid: at.lid, shop: at.shop, value: term.value, ...(term.over ? { over: term.over } : {}), url: term.url, date: term.date, sentence: `Same shop said this for ${source}`.slice(0, 195) });
+    }
   }
-  const taken = new Set(p.entries.map((e) => canon([e.key, e.shop, e.sentence, e.value])));
-  return [...out.values()].filter((h) => !taken.has(canon([h.key, h.shop, h.sentence, h.value])));
+  return untaken(p, [...out.values()]);
 }
 
 // Free delivery "over N" applies only to prices above N; otherwise the cost is unknown.
-export function deliveryFor(p, shop, price) {
-  const term = termOf(p, shop, 'delivery');
+export function deliveryFor(p, at, price) {
+  const term = termOf(p, at, 'delivery');
   return !term || (term.over && price <= term.over) ? null : term.value;
 }
 
 export const sizesOf = (p) => [...new Set(p.variants.map((v) => v.size).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'da', { numeric: true }));
 
-// The page's offers, except where you have given a price. A price you typed is the price at that
-// shop. A price you confirmed is the price on that page, so another page at the shop keeps its own.
+// Each listing's page offers, except where you have given a price for that listing: your typed
+// price, else the one you confirmed. It never touches another listing's price.
 export function allOffers(p) {
-  const prices = p.entries.filter((e) => e.key === 'price');
-  const typed = new Map(), confirmed = new Map();
-  for (const e of prices) {
-    const [map, at] = e.type === 'typed' ? [typed, e.shop] : [confirmed, canon([e.shop, e.lid])];
-    if (!map.has(at)) map.set(at, e);
-  }
-  const mine = [...typed.values(), ...[...confirmed.values()].filter((e) => !typed.has(e.shop))];
+  const mine = new Map();
+  for (const e of p.entries.filter((x) => x.key === 'price')) if (!mine.has(e.lid) || (e.type === 'typed' && mine.get(e.lid).type !== 'typed')) mine.set(e.lid, e);
   return [
-    ...p.offers.filter((o) => !typed.has(o.shop) && !confirmed.has(canon([o.shop, o.lid]))),
-    ...mine.map((e) => ({ shop: e.shop, url: e.url, date: e.date, variant: '', price: e.value, currency: e.currency, availability: null, entry: e.id })),
+    ...p.offers.filter((o) => !mine.has(o.lid)),
+    ...[...mine.values()].map((e) => ({ lid: e.lid, shop: e.shop, url: e.url, date: e.date, variant: '', price: e.value, currency: e.currency, availability: null, entry: e.id })),
   ];
 }
 
-// One line per shop and currency: the price range of the offers that fit the chosen size.
+// One line per listing and currency: the price range of the offers that fit the chosen size, with
+// the variant that has the lowest price.
 export function shopOffers(p, size = '') {
   const variants = new Map(p.variants.map((v) => [v.key, v]));
-  const byShop = new Map();
+  const lines = new Map();
   for (const offer of allOffers(p)) {
     const variant = variants.get(offer.variant);
     if (size && variant?.size && variant.size.toLowerCase() !== size.trim().toLowerCase()) continue;
-    const group = `${offer.shop}\n${offer.currency}`;
-    if (!byShop.has(group)) byShop.set(group, []);
-    byShop.get(group).push({ ...offer, size: variant?.size ?? null });
+    const group = `${offer.lid}\n${offer.shop}\n${offer.currency}`;
+    if (!lines.has(group)) lines.set(group, []);
+    lines.get(group).push({ ...offer, size: variant?.size ?? null, colour: variant?.colour ?? null });
   }
-  return [...byShop.values()].map((list) => {
+  return [...lines.values()].map((list) => {
     const inStock = list.filter((o) => o.availability !== 'out of stock');
     const use = inStock.length ? inStock : list;
     const cheapest = use.reduce((a, b) => (b.price < a.price ? b : a));
     return {
-      shop: cheapest.shop, url: cheapest.url, date: cheapest.date, currency: cheapest.currency, entry: cheapest.entry,
+      lid: cheapest.lid, shop: cheapest.shop, url: cheapest.url, date: cheapest.date, currency: cheapest.currency, entry: cheapest.entry,
       price: cheapest.price, max: Math.max(...use.map((o) => o.price)),
+      variant: [cheapest.colour, cheapest.size && `size ${cheapest.size}`].filter(Boolean).join(', '),
       stock: inStock.length ? (inStock.some((o) => o.availability === 'in stock') ? 'in stock' : 'stock unknown') : 'out of stock',
       sizeConfirmed: !size || list.some((o) => o.size),
     };
@@ -281,7 +301,7 @@ export function replacementCost(offer, { delivery, owned, toConfirm = false }) {
 }
 
 export function cheapestSwap(p, size, owned, all = []) {
-  const options = shopOffers(p, size).map((offer) => ({ offer, cost: replacementCost(offer, { delivery: deliveryFor(p, offer.shop, offer.price), owned, toConfirm: !termOf(p, offer.shop, 'delivery') && (openHints(p, 'delivery', offer.shop).length > 0 || sameShop(all, p, offer.shop, 'delivery').length > 0) }) })).filter((o) => o.cost);
+  const options = shopOffers(p, size).map((offer) => ({ offer, cost: replacementCost(offer, { delivery: deliveryFor(p, offer, offer.price), owned, toConfirm: !termOf(p, offer, 'delivery') && (openHints(p, 'delivery', offer.lid).length > 0 || sameShop(all, p, offer, 'delivery').length > 0) }) })).filter((o) => o.cost);
   return options.sort(compareSwaps)[0] ?? null;
 }
 // Buyable first, then complete totals: a total with unknown parts is not comparable with a whole one.
@@ -366,7 +386,7 @@ export function cleanState(data) {
 export const VERSION = 4;
 export function exportComparison(state, { owned = null, includeOwned = false } = {}) {
   const { listings, merges, entries, size } = state;
-  return structuredClone({ format: 'product-studio/comparison', version: VERSION, size, listings, merges, entries, ...(includeOwned && owned ? { owned } : {}) });
+  return structuredClone({ format: 'product-studio/comparison', version: VERSION, size: includeOwned ? size : '', listings, merges, entries, ...(includeOwned && owned ? { owned } : {}) });
 }
 
 // An import only adds: listings it does not have, and entries. Nothing of yours is replaced or
@@ -400,6 +420,15 @@ export function importComparison(state, data, date) {
     state.entries.push({ ...e, lid, id: state.entries.some((x) => x.id === e.id) ? crypto.randomUUID() : e.id });
   }
   for (const l of added) autoMerge(state, state.listings.find((x) => x.lid === lids.get(l.lid)), date);
-  if (file.size && !state.size) state.size = file.size;
-  return { count: file.listings.length, owned: cleanOwned(data.owned) };
+  return { count: file.listings.length, owned: cleanOwned(data.owned), size: file.size };
+}
+
+// The pair you have (with your size) is never changed by a file when you have entered anything.
+// `ask` is what the file says, when it differs and you should choose.
+export function importPair(mine, theirs) {
+  const pair = (x) => ({ owned: cleanOwned(x.owned), size: x.size ?? '' });
+  const yours = pair(mine), file = pair(theirs);
+  const empty = (x) => !x.owned && !x.size;
+  if (empty(yours)) return { pair: file, ask: null };
+  return { pair: yours, ask: !empty(file) && canon(file) !== canon(yours) ? file : null };
 }

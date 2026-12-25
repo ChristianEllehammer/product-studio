@@ -1,5 +1,7 @@
 // Random sequences of everything a user can do. After every step: nothing you typed or confirmed
 // has gone or changed, and no total uses a figure that is neither plain page data nor yours.
+// A price stays on the listing it was entered for, nothing done to one listing changes what
+// another one costs, and an import, merge or undo never changes the pair you have.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as model from '../public/lib/model.js';
@@ -41,6 +43,13 @@ function catalogue(r) {
 
 const identity = (e) => JSON.stringify([e.type, e.key, e.shop, e.value, e.over ?? null, e.currency ?? null, e.sentence, e.at]);
 
+// The prices shown for each listing, whichever product it is part of.
+function prices(state) {
+  const lines = model.views(state).flatMap((p) => model.allOffers(p));
+  return new Map(state.listings.map((l) => [l.lid, JSON.stringify(lines.filter((o) => o.lid === l.lid).map((o) => o.price).sort())]));
+}
+const termsOf = (state, lid, key) => state.listings.find((l) => l.lid === lid)?.terms.filter((t) => t.key === key) ?? [];
+
 function check(state, mine, where) {
   const all = model.views(state);
   const seen = new Set(all.flatMap((p) => p.lids));
@@ -49,18 +58,23 @@ function check(state, mine, where) {
     assert.ok(found.length, `${where}: an entry is gone: ${key}`);
     assert.ok(found.some((e) => (wanted.off ? e.off : !e.off)), `${where}: an entry was withdrawn or came back by itself: ${key}`);
     assert.ok(found.every((e) => seen.has(e.lid)), `${where}: an entry belongs to no product: ${key}`);
+    if (wanted.lid) assert.ok(found.every((e) => e.lid === wanted.lid), `${where}: entered on one listing, kept on another: ${key}`);
   }
   for (const p of all) {
+    for (const line of model.allOffers(p).filter((o) => o.entry)) {
+      assert.equal(line.lid, state.entries.find((e) => e.id === line.entry).lid, `${where}: your price is shown on another listing`);
+    }
     for (const size of ['', '48']) {
       const swap = model.cheapestSwap(p, size, { refund: 100, returnCost: 0 }, all);
       if (!swap) continue;
-      const price = swap.offer.price, delivery = swap.cost.parts[1].amount;
-      const own = (key, value) => p.entries.some((e) => e.key === key && e.shop === swap.offer.shop && e.value === value);
+      const { price, lid, entry } = swap.offer, delivery = swap.cost.parts[1].amount;
+      const own = (key, value) => p.entries.some((e) => e.key === key && e.lid === lid && e.value === value);
+      assert.ok(p.lids.includes(lid), `${where}: the price used belongs to no listing`);
       if (poison(price)) assert.ok(own('price', price), `${where}: a total uses a conditional price ${price}`);
-      if (swap.offer.entry) assert.ok(own('price', price), where);
-      else assert.ok(p.offers.some((o) => o.shop === swap.offer.shop && o.price === price), where);
+      if (entry) assert.ok(own('price', price), where);
+      else assert.ok(p.offers.some((o) => o.lid === lid && o.price === price), where);
       if (delivery === null) continue;
-      assert.ok(own('delivery', delivery) || (!poison(delivery) && p.terms.some((t) => t.key === 'delivery' && t.shop === swap.offer.shop && t.value === delivery)), `${where}: delivery ${delivery} is neither yours nor plain data for this product`);
+      assert.ok(own('delivery', delivery) || (!poison(delivery) && termsOf(state, lid, 'delivery').some((t) => t.value === delivery)), `${where}: delivery ${delivery} is neither yours nor plain data for this listing`);
     }
   }
 }
@@ -71,25 +85,42 @@ test(`random sequences keep every entry and use nothing unconfirmed (seed ${SEED
   const { pages, pastes } = catalogue(r);
   const counts = {};
   for (let n = 0; n < SEQUENCES; n++) {
-    let state = model.emptyState(), clock = 0;
+    let state = model.emptyState(), clock = 0, owned = null;
     const files = [], mine = new Map(), trail = [];
-    const note = (id) => { const e = state.entries.find((x) => x.id === id); if (e) mine.set(identity(e), { off: false }); };
+    const note = (id, lid) => { const e = state.entries.find((x) => x.id === id); if (e) mine.set(identity(e), { off: false, lid }); };
     for (let step = 0; step < 25; step++) {
       const all = model.views(state), p = all.length ? r.pick(all) : null;
-      const op = r.pick(['import', 'import', 'paste', 'type', 'type', 'confirm', 'confirm', 'refresh', 'merge', 'undo', 'withdraw', 'export', 'load', 'reload']);
+      const listing = p && state.listings.find((l) => l.lid === r.pick(p.lids));
+      const shop = listing && ([...listing.offers, ...listing.terms, ...listing.hints][0]?.shop ?? 'pasted text');
+      const op = r.pick(['import', 'import', 'paste', 'type', 'type', 'confirm', 'confirm', 'refresh', 'merge', 'undo', 'withdraw', 'export', 'load', 'reload', 'pair']);
+      const where = `seed ${SEED}, sequence ${n}, step ${step} (${[...trail.slice(-4), op].join(' → ')})`;
       trail.push(op);
       counts[op] = (counts[op] ?? 0) + 1;
-      if (op === 'import') model.addListing(state, r.pick(pages), DAY);
-      else if (op === 'paste') model.addListing(state, r.pick(pastes), DAY);
-      else if (op === 'type' && p) {
-        const key = r.pick(['price', 'delivery', 'returnCost', 'material', 'fit']), figure = ['price', 'delivery', 'returnCost'].includes(key);
-        note(model.enter(state, p.id, { type: 'typed', key, shop: figure ? r.pick([...model.shops(p), 'pasted text']) : 'you', value: figure ? 1 + r.int(900) : r.pick(['Loose', '100% wool']), currency: key === 'price' ? 'DKK' : null, date: DAY }, ++clock));
-      } else if (op === 'confirm' && p) {
-        const waiting = [...p.hints, ...model.shops(p).flatMap((s) => model.sameShop(all, p, s, 'delivery'))].filter((h) => h.value !== null);
-        if (waiting.length) note(model.confirm(state, p.id, r.pick(waiting), DAY, ++clock, 'DKK'));
+      const before = prices(state);
+      const pair = JSON.stringify([owned, state.size]), hadPair = Boolean(owned || state.size);
+      // The one listing this step is allowed to reprice.
+      let touched = null;
+      if (op === 'import' || op === 'paste') {
+        const page = r.pick(op === 'import' ? pages : pastes);
+        touched = state.listings.find((l) => page.page && l.page === page.page && l.via === page.via)?.lid ?? null;
+        model.addListing(state, page, DAY);
+      } else if (op === 'type' && listing) {
+        const key = r.pick(['price', 'price', 'delivery', 'returnCost', 'material', 'fit']), figure = ['price', 'delivery', 'returnCost'].includes(key);
+        touched = listing.lid;
+        ++clock;
+        // Every typed price is different, so it can be followed.
+        const value = key === 'price' ? 100_000 + clock : figure ? 1 + r.int(900) : r.pick(['Loose', '100% wool']);
+        note(model.enter(state, p.id, { type: 'typed', lid: listing.lid, key, shop: figure ? shop : 'you', value, currency: key === 'price' ? 'DKK' : null, date: DAY }, clock), listing.lid);
+      } else if (op === 'confirm' && listing) {
+        // A sentence on this listing, or what another listing at the same shop says about delivery.
+        const sibling = state.listings.filter((l) => l.lid !== listing.lid).flatMap((l) => l.terms).filter((t) => t.key === 'delivery' && t.shop === shop).map((t) => ({ key: t.key, shop, value: t.value, url: t.url, sentence: 'Same shop said this' }));
+        const waiting = [...listing.hints, ...sibling].filter((h) => h.value !== null);
+        touched = listing.lid;
+        if (waiting.length) note(model.confirm(state, p.id, { ...r.pick(waiting), lid: listing.lid }, DAY, ++clock, 'DKK'), listing.lid);
       } else if (op === 'refresh' && state.listings.length) {
         // The same page again, saying something else now.
         const old = r.pick(state.listings);
+        touched = old.lid;
         if (old.page) model.addListing(state, { ...r.pick(old.via === 'page' ? pages : pastes), page: old.page }, DAY);
       } else if (op === 'merge' && all.length > 1) {
         const other = r.pick(all.filter((x) => x.id !== p.id));
@@ -97,15 +128,27 @@ test(`random sequences keep every entry and use nothing unconfirmed (seed ${SEED
       } else if (op === 'undo') model.undoMerge(state);
       else if (op === 'withdraw' && state.entries.some((e) => !e.off)) {
         const entry = r.pick(state.entries.filter((e) => !e.off));
+        touched = entry.lid;
         model.withdraw(state, entry.id, ++clock);
-        if (mine.has(identity(entry))) mine.set(identity(entry), { off: !state.entries.some((e) => identity(e) === identity(entry) && !e.off) });
-      } else if (op === 'export') files.push(JSON.stringify(model.exportComparison(state)));
+        if (mine.has(identity(entry))) mine.get(identity(entry)).off = !state.entries.some((e) => identity(e) === identity(entry) && !e.off);
+      } else if (op === 'pair') {
+        owned = r.chance(0.3) ? null : { name: null, refund: r.int(900), returnCost: r.chance(0.5) ? 50 : null, facts: {} };
+        state.size = r.pick(['', '48', '50']);
+      } else if (op === 'export') files.push(JSON.stringify(model.exportComparison(state, { owned, includeOwned: true })));
       else if (op === 'load' && files.length) {
-        model.importComparison(state, JSON.parse(r.pick(files)), DAY);
+        const next = model.importComparison(state, JSON.parse(r.pick(files)), DAY);
+        if (model.importPair) {
+          const kept = model.importPair({ owned, size: state.size }, next).pair;
+          owned = kept.owned;
+          state.size = kept.size;
+        } else owned = next.owned ?? owned; // what the app did before importPair
         // An entry you removed with its product comes back only because you imported it.
         for (const e of state.entries) if (!mine.has(identity(e))) mine.set(identity(e), { off: Boolean(e.off) });
       } else if (op === 'reload') state = reload(state);
-      check(state, mine, `seed ${SEED}, sequence ${n}, step ${step} (${trail.slice(-5).join(' → ')})`);
+      if (hadPair && ['load', 'merge', 'undo', 'import', 'paste'].includes(op)) assert.equal(JSON.stringify([owned, state.size]), pair, `${where}: the pair you have changed`);
+      const after = prices(state);
+      for (const [lid, was] of before) if (lid !== touched) assert.equal(after.get(lid), was, `${where}: the price of another listing changed`);
+      check(state, mine, where);
     }
   }
   console.log(Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(', '));

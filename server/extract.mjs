@@ -53,11 +53,16 @@ function scan(html) {
   return { text: text.join(''), scripts, rows, headings };
 }
 
+// Between a specification heading and its table only empty wrappers are expected.
+const WRAPPER = new Set(['div', 'section', 'span', 'br', 'hr']);
+const CARD = /\s(?:class|id|aria-label|data-[a-z-]+)\s*=\s*["'][^"']*(?:card|kort|relat|other|andre|similar|lignende|recommend|anbefal|product|produkt|teaser|tile|slider|carousel)/i;
+
 // Headings, and specification rows with the table they sit in: <tr> with a name cell and one value
 // cell, <dt>/<dd> pairs, and the same written with role="row". Other cell counts are not read.
-// A table remembers the heading above it and how much text lies between the two.
+// A table remembers the heading above it, and whether it follows that heading with nothing but
+// plain wrappers in between: no text, link or picture, and nothing that looks like a product card.
 function tableReader(rows, headings) {
-  let row = null, cell = null, term = null, heading = null, since = 0, tables = 0;
+  let row = null, cell = null, term = null, heading = null, plain = true, tables = 0;
   const open = [];
   const words = (parts) => decodeEntities(parts.join('')).replace(/\s+/g, ' ').trim();
   const add = (name, value) => rows.push({ name, value, table: open.at(-1) ?? null });
@@ -71,7 +76,7 @@ function tableReader(rows, headings) {
   return {
     text: (s) => {
       if (heading && heading.parts.length < 60) heading.parts.push(s);
-      else since += s.trim().length;
+      else if (s.trim()) plain = false;
       if (cell && cell.parts.length < 60) cell.parts.push(s);
     },
     tag(raw) {
@@ -80,7 +85,7 @@ function tableReader(rows, headings) {
       const closing = m[1] === '/', tag = m[2].toLowerCase();
       if (/^h[1-6]$/.test(tag)) {
         if (!closing) heading = { level: Number(tag[1]), parts: [] };
-        else if (heading) { headings.push({ level: heading.level, text: words(heading.parts) }); heading = null; since = 0; }
+        else if (heading) { headings.push({ level: heading.level, text: words(heading.parts) }); heading = null; plain = true; }
         return;
       }
       if (closing) {
@@ -97,8 +102,10 @@ function tableReader(rows, headings) {
       if (cell && tag === cell.tag) cell.depth++;
       if (row && tag === row.tag) row.depth++;
       if (open.length && tag === open.at(-1).tag) open.at(-1).depth++;
-      if (tag === 'table' || tag === 'dl' || role === 'table') open.push({ tag, depth: 1, id: ++tables, heading: headings.length - 1, gap: since });
-      else if (tag === 'tr' || role === 'row') row = { tag, depth: 1, cells: [] };
+      if (tag === 'caption' && open.length) open.at(-1).plain = false;
+      if (tag === 'table' || tag === 'dl' || role === 'table') { open.push({ tag, depth: 1, id: ++tables, heading: headings.length - 1, plain: plain && !CARD.test(raw) }); return; }
+      if (plain && !open.length && !heading && (!WRAPPER.has(tag) || CARD.test(raw))) plain = false;
+      if (tag === 'tr' || role === 'row') row = { tag, depth: 1, cells: [] };
       else if (tag === 'dt' || tag === 'dd' || (row && (tag === 'th' || tag === 'td' || role === 'cell' || role === 'rowheader')))
         cell = { tag, depth: 1, parts: [], kind: tag === 'dt' || tag === 'dd' ? tag : 'cell' };
     },
@@ -118,7 +125,7 @@ export function specRows(html) {
     if (!related && RELATED.test(h.text)) related = h.level;
     return !related && SPEC.test(h.text) ? i : -1;
   }).filter((i) => i >= 0);
-  const table = spec.length === 1 ? rows.find((r) => r.table && r.table.heading === spec[0] && r.table.gap <= 300)?.table : null;
+  const table = spec.length === 1 ? rows.find((r) => r.table && r.table.heading === spec[0] && r.table.plain)?.table : null;
   return rows.map((r) => ({ name: r.name, value: r.value, own: Boolean(table) && r.table?.id === table.id }));
 }
 

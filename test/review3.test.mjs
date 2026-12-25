@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import * as model from '../public/lib/model.js';
-import { fromHtml } from '../server/extract.mjs';
+import { fromHtml, fromText } from '../server/extract.mjs';
 import { robotsAllows } from '../server/safefetch.mjs';
 import { createServer } from '../server/server.mjs';
 import { DAY, tick, stateWith, only, reload } from './helpers.mjs';
@@ -47,9 +47,9 @@ test('1: one product’s delivery never becomes another’s', () => {
   const cheap = read(product({ name: 'Trail Short', offers: offer({ price: 299 }) }), '', 'https://shop.example.com/trail');
   const state = stateWith(dear, cheap);
   const [, short] = model.views(state);
-  assert.equal(model.termOf(short, 'shop.example.com', 'delivery'), null);
+  assert.equal(model.termOf(short, short.listings[0], 'delivery'), null);
   assert.ok(model.cheapestSwap(short, '', {}, model.views(state)).cost.missing.includes('delivery (to confirm)'));
-  assert.deepEqual(model.sameShop(model.views(state), short, 'shop.example.com', 'delivery').map((h) => h.value), [0]);
+  assert.deepEqual(model.sameShop(model.views(state), short, short.listings[0], 'delivery').map((h) => h.value), [0]);
 });
 
 test('2: a table about other products is not this product’s fact', () => {
@@ -76,10 +76,10 @@ test('3: the newest confirmation of a term replaces the older one, visibly and u
   const [free, paid] = only(state).hints.filter((h) => h.key === 'delivery');
   model.confirm(state, only(state).id, free, DAY, tick());
   const second = model.confirm(state, only(state).id, paid, DAY, tick());
-  const term = model.termOf(only(state), 'shop.example.com', 'delivery');
+  const term = model.termOf(only(state), only(state).listings[0], 'delivery');
   assert.deepEqual([term.value, term.replaces.value, model.cheapestSwap(only(state), '', {}).cost.total], [39, 0, 639]);
   model.withdraw(state, second, tick());
-  assert.equal(model.termOf(only(state), 'shop.example.com', 'delivery').value, 0);
+  assert.equal(model.termOf(only(state), only(state).listings[0], 'delivery').value, 0);
 });
 
 test('4: a typed price without a shop and a typed delivery survive a reload', () => {
@@ -160,4 +160,68 @@ test('a null body is a bad request', async (t) => {
     req.end('null');
   });
   assert.equal(status, 400);
+});
+
+// Fourth review: an entry belongs to one listing.
+const twin = (name, extra, url) => read(product({ name, gtin13: '4006381333931', offers: offer(extra) }), '', url);
+const BLACK = 'https://shop.example.com/black', GREEN = 'https://shop.example.com/green';
+const priceOf = (state, url) => {
+  const { lid } = state.listings.find((l) => l.page === url);
+  return model.views(state).flatMap(model.allOffers).filter((o) => o.lid === lid).map((o) => o.price);
+};
+
+test('a confirmed price goes on the page its sentence came from', () => {
+  const state = stateWith(twin('Ridge Black', { price: 999 }, BLACK), twin('Ridge Green', { price: 1599, validForMemberTier: 'x' }, GREEN));
+  const hint = only(state).hints.find((h) => h.key === 'price');
+  model.confirm(state, only(state).id, hint, DAY, tick(), 'DKK');
+  assert.deepEqual([priceOf(state, BLACK), priceOf(state, GREEN)], [[999], [1599]]);
+  assert.equal(model.cheapestSwap(only(state), '', {}).offer.price, 999);
+  model.undoMerge(state);
+  assert.deepEqual([priceOf(state, BLACK), priceOf(state, GREEN)], [[999], [1599]]);
+});
+
+test('a typed price never covers another listing', () => {
+  const state = stateWith(twin('Ridge Black', { price: 999 }, BLACK));
+  model.enter(state, only(state).id, { type: 'typed', key: 'price', shop: 'shop.example.com', value: 799, currency: 'DKK', date: DAY }, tick());
+  model.addListing(state, twin('Ridge Green', { price: 1599 }, GREEN), DAY);
+  assert.deepEqual([priceOf(state, BLACK), priceOf(state, GREEN)], [[799], [1599]]);
+  assert.equal(model.shopOffers(only(state)).length, 2);
+  assert.equal(model.enter(state, only(state).id, { type: 'typed', key: 'price', shop: 'shop.example.com', value: 1, currency: 'DKK', date: DAY }, tick()), null, 'with two listings, a price needs one of them');
+});
+
+test('delivery confirmed on one page is only a suggestion for its sibling', () => {
+  const state = stateWith(twin('Ridge Black', {}, BLACK), twin('Ridge Green', {}, GREEN));
+  const [black, green] = only(state).listings;
+  model.enter(state, only(state).id, { type: 'typed', lid: black.lid, key: 'delivery', shop: black.shop, value: 39, date: DAY }, tick());
+  const p = only(state);
+  assert.equal(model.termOf(p, green, 'delivery'), null);
+  assert.deepEqual(model.sameShop([p], p, green, 'delivery').map((h) => [h.value, h.lid]), [[39, green.lid]]);
+});
+
+test('each pasted text is its own source, even with the same address', () => {
+  const paste = (text) => fromText(text, { name: 'Pant', url: BLACK, date: DAY });
+  assert.equal(stateWith(paste('500 kr'), paste('450 kr')).listings.length, 2);
+});
+
+test('an import never changes the pair you have; it offers the file’s', () => {
+  const file = model.emptyState();
+  file.size = '50';
+  const data = model.exportComparison(file, { owned: { refund: 800, facts: {} }, includeOwned: true });
+  const mine = { owned: { refund: 950, facts: {} }, size: '' };
+  const state = model.emptyState();
+  const next = model.importComparison(state, data, DAY);
+  const { pair, ask } = model.importPair(mine, next);
+  assert.deepEqual([state.size, pair.owned.refund, pair.size, ask.owned.refund, ask.size], ['', 950, '', 800, '50']);
+  assert.equal(model.importPair({ owned: null, size: '' }, next).pair.size, '50', 'with no pair, the file’s is used');
+});
+
+test('a table in a card about other trousers is not this product’s fact', () => {
+  const rows = '<table><tr><td>Weight</td><td>99 g</td></tr></table>';
+  for (const body of [
+    `<h2>Specifications</h2><div><p>Other trousers</p>${rows}</div>`,
+    `<h2>Specifications</h2><div class="product-card">${rows}</div>`,
+    `<h2>Specifications</h2><a href="/other">${rows}</a>`,
+    `<h2>Specifications</h2><div aria-label="Andre bukser">${rows}</div>`,
+    `<h2>Specifications</h2><table><caption>Trail Short</caption><tr><td>Weight</td><td>99 g</td></tr></table>`,
+  ]) assert.equal(read(product(), body).facts.weight, undefined, body);
 });

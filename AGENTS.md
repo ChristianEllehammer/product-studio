@@ -33,6 +33,8 @@ It does not run the browser flow: `npm run test:browser` needs a Playwright Chro
 - Read offers, shipping and return policies by allow list. An unknown field is a doubt, not ignored.
 - Read data (`listings`) and the user's data (`entries`) stay separate; only the user withdraws an
   entry. `test/random.test.mjs` guards this; repeat a failure with its printed `SEED`.
+- A price or shop term, typed, confirmed or read, belongs to exactly one listing (`lid`), never to a
+  shop, product or merged group. An import never changes the owned pair when one is entered.
 - Fetch politely: keep the robots.txt check and the spacing. A shop that refuses is a limit, not
   something to work around.
 - Changes to `safefetch.mjs` need an attack-case test.

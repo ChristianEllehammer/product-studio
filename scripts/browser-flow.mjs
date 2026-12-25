@@ -233,6 +233,19 @@ await fresh.locator('#ledger li').first().waitFor();
 await fillOwned(fresh);
 await fresh.getByLabel('Your size').fill('50');
 assert.equal(await fresh.locator('#ledger').textContent(), ledger, 'import gives the same comparison');
+
+// A file with another pair: nothing changes until you choose.
+const other = join(work, 'other-pair.json');
+await writeFile(other, JSON.stringify({ ...exported, size: '48', owned: { name: 'Another made-up pair', refund: 800, returnCost: 50, facts: {} } }));
+await fresh.locator('#import-file').setInputFiles(other);
+await fresh.locator('#pair-dialog').waitFor();
+await fresh.screenshot({ path: join(out, 'import-asks-1440.png') });
+await fresh.getByRole('button', { name: 'Keep mine' }).press('Enter');
+assert.deepEqual([await fresh.getByLabel('Refund you expect, DKK').inputValue(), await fresh.getByLabel('Your size').inputValue()], ['700', '50']);
+assert.match(await status(fresh), /The pair you have is unchanged/);
+await fresh.locator('#import-file').setInputFiles(other);
+await fresh.getByRole('button', { name: 'Use the file’s' }).press('Enter');
+assert.deepEqual([await fresh.getByLabel('Refund you expect, DKK').inputValue(), await fresh.getByLabel('Your size').inputValue()], ['800', '48']);
 await fresh.context().close();
 
 // ---- merging, clicked through: nothing is lost, and undo survives an edit and a reload ----

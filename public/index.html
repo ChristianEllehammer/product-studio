@@ -101,10 +101,16 @@
     <p class="error" id="edit-error" role="alert"></p>
   </dialog>
 
+  <dialog id="pair-dialog" aria-labelledby="pair-title">
+    <h2 id="pair-title">The file describes another pair</h2>
+    <table class="pair"><thead><tr><td></td><th scope="col">Yours</th><th scope="col">In the file</th></tr></thead><tbody id="pair-rows"></tbody></table>
+    <form method="dialog"><button class="primary" autofocus>Keep mine</button> <button type="button" id="pair-use">Use the file’s</button></form>
+  </dialog>
+
   <dialog id="export-dialog" aria-labelledby="export-title">
     <form method="dialog" class="close"><button aria-label="Close">Close</button></form>
     <h2 id="export-title">Export the comparison</h2>
-    <label class="check"><input type="checkbox" id="include-owned"> Include the pair I have (name, refund, facts)</label>
+    <label class="check"><input type="checkbox" id="include-owned"> Include the pair I have (name, refund, size, facts)</label>
     <p><button type="button" id="export-save" class="primary">Save file</button></p>
   </dialog>
 </body>

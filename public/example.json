@@ -53,7 +53,7 @@
    "terms": [],
    "hints": [
     {
-     "id": "eb2534d3-b0f4-4576-bc59-72b04f097ff1",
+     "id": "990373e5-7a30-40be-a0d4-39068f620329",
      "key": "material",
      "sentence": "65% Polyester, 35% Bomuld",
      "value": "65% Polyester, 35% Bomuld",
@@ -62,7 +62,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "9c623068-81c4-495e-868a-789d0f222c7c",
+     "id": "804d5ed8-7796-4c23-8f0b-fcd26da1b362",
      "key": "material",
      "sentence": "Materiale 2 94% Polyamid, 6% Elastan",
      "value": "94% Polyamid, 6% Elastan",
@@ -71,7 +71,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "e6d8c1e4-f5e6-4f8d-8c16-aaf0399c6c37",
+     "id": "407fee8e-93be-4461-a352-e470e31b4246",
      "key": "material",
      "sentence": "For 80% Polyester (Genanvendt), 20% Bomuld",
      "value": "80% Polyester (Genanvendt), 20% Bomuld",
@@ -80,7 +80,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "94bab85e-d488-4cfe-95e5-4a2d04086ab7",
+     "id": "9ecb8fb3-2e94-4c71-b293-de13d5fd4fc2",
      "key": "weight",
      "sentence": "Vægt 670 g i størrelse Medium",
      "value": "670 g",
@@ -89,7 +89,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "6f82605e-4b2f-4542-928b-ab3d57957454",
+     "id": "5d1332af-08a4-41fd-bd74-ac09d3d6977c",
      "key": "waterproof",
      "sentence": "PFC-fri DWR-finish Elastisk linning",
      "value": "DWR",
@@ -98,7 +98,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "28ec89a6-6ca8-4704-b87f-9444c0e5233d",
+     "id": "2d64ea05-dadf-4cbf-a828-4791a425e87b",
      "key": "stretch",
      "sentence": "Firevejs-stretch Strækbart stof i sæde og knæ for øget fleksibilitet",
      "value": "Firevejs-stretch",
@@ -107,7 +107,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "bc9a81f1-fc83-4898-9289-5fb6cf0f40e3",
+     "id": "70ba74c8-0a0a-4508-a8f7-e7ccd897aff5",
      "key": "ventilation",
      "sentence": "Super alsidige outdoorbukser med ekstra ventilation og smarte funktioner.",
      "value": "ventilation",
@@ -116,7 +116,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "16b1eed2-468b-4773-9705-aa023f89cdf4",
+     "id": "2a43f820-0303-414e-96c0-60d373afe058",
      "key": "pockets",
      "sentence": "Seks lommer Baglomme med lynlås",
      "value": "Seks lommer",
@@ -125,7 +125,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "d9968eac-3564-47b4-9d67-4e8602394180",
+     "id": "4daed13e-56c5-4f66-8854-bedc3133e1a2",
      "key": "fit",
      "sentence": "Pasform Regular fit Materiale 1",
      "value": "Regular fit",
@@ -134,7 +134,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "f1d87c63-0a75-4525-a397-1795b1a17cc6",
+     "id": "a8aab982-382a-4d8f-8466-bb476677adec",
      "key": "returnWindow",
      "sentence": "Forlænget returret indtil 31/01/27",
      "value": "until 31/01/27",
@@ -143,7 +143,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "3166c36c-d28d-422f-af11-c2310e3bdea2",
+     "id": "da9b1df8-4f8e-43e0-84f2-c3f3335ea73b",
      "key": "delivery",
      "sentence": "(906.298) Kundeservice Fri fragt over 800 DKK",
      "value": 0,
@@ -153,8 +153,8 @@
      "date": "2026-12-25"
     }
    ],
-   "lid": "a4c49146-c06f-47ff-bdad-4df6849f0b94",
-   "group": "68d51299-d06b-4f6e-8298-951f43a7e0a8",
+   "lid": "33d6c84f-66c8-4411-b524-4008d6616fd3",
+   "group": "d25fe67c-994c-4040-b779-31c106745b57",
    "read": "2026-12-25"
   },
   {
@@ -207,7 +207,7 @@
    "terms": [],
    "hints": [
     {
-     "id": "fb8edc59-9b36-4e76-9d02-fbf4226273b8",
+     "id": "e886fc9a-652f-486d-9f0c-2b7e99fecd6b",
      "key": "material",
      "sentence": "100% Polyester Materiale 1",
      "value": "100% Polyester",
@@ -216,7 +216,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "2717c28c-a9b0-4ce5-a760-ae32dc81faba",
+     "id": "ad59edb4-cd7c-492a-8e2e-baf5e707d547",
      "key": "material",
      "sentence": "85% Polyamid (Genanvendt), 15% Elastan",
      "value": "85% Polyamid (Genanvendt), 15% Elastan",
@@ -225,7 +225,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "5a7067d4-ee1a-45a0-838b-5ea2334530c8",
+     "id": "9b69fa83-45ea-4585-972f-c5d500660d76",
      "key": "weight",
      "sentence": "Vægt 644 g i størrelse Medium",
      "value": "644 g",
@@ -234,7 +234,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "c6d0cdbf-d208-44fb-9ef5-059bb6291259",
+     "id": "702924d5-8bb8-4aeb-8578-01f8a8e12b7a",
      "key": "waterproof",
      "sentence": "100% Polyamid Membran Vandsøjle: 20 000 mm",
      "value": "20 000 mm",
@@ -243,7 +243,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "2318e161-96d2-498e-a4de-9328c133939e",
+     "id": "4fe26eb4-3734-416e-b14c-2185de323eca",
      "key": "waterproof",
      "sentence": "PFC-fri DWR-finish Justerbare manchetter med knapper",
      "value": "DWR",
@@ -252,7 +252,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "b0110ca2-f020-4a49-bfaa-0dbbb5554db8",
+     "id": "9cc69a60-4520-4d5a-8f3d-020ea9d6c003",
      "key": "pockets",
      "sentence": "To sidelommer med lynlås Forstærket bukseben",
      "value": "To sidelommer",
@@ -261,7 +261,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "2ab26d8c-c559-448b-8a81-a10113894b5a",
+     "id": "a8a0404c-fe83-4ee5-a61e-91f180dba740",
      "key": "fit",
      "sentence": "Pasform Regular fit Bagside",
      "value": "Regular fit",
@@ -270,7 +270,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "7df9c1e9-e9e6-4fc2-9d30-0aece181c343",
+     "id": "c3b54ce7-8bb4-4383-b8ec-85a2e799f09f",
      "key": "returnWindow",
      "sentence": "Forlænget returret indtil 31/01/27",
      "value": "until 31/01/27",
@@ -279,7 +279,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "db0c5baa-2148-4475-bbff-7caaed8735c2",
+     "id": "b1f56623-e4b9-4449-88ec-f83545fe5095",
      "key": "delivery",
      "sentence": "(906.298) Kundeservice Fri fragt over 800 DKK",
      "value": 0,
@@ -289,8 +289,8 @@
      "date": "2026-12-25"
     }
    ],
-   "lid": "0a8f4c0f-1d29-4927-b352-162fa6989535",
-   "group": "1f9d1101-7457-42f6-a8f3-e9f3346ba923",
+   "lid": "314be278-9a29-42dd-9499-ea46070c3aad",
+   "group": "4c8cede2-aaa4-419c-89ee-0efbedbd4540",
    "read": "2026-12-25"
   },
   {
@@ -856,7 +856,7 @@
    ],
    "hints": [
     {
-     "id": "66be0246-ddac-4d7d-8095-a16e089f1e92",
+     "id": "b5591ad4-9fe0-4589-8f04-6425ea87579d",
      "key": "material",
      "sentence": "63% genanvendt polyamid 26% genanvendt polyester",
      "value": "63% genanvendt polyamid 26% genanvendt polyester",
@@ -865,7 +865,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "b5d23e65-670d-4645-911d-0ca7161cbf8d",
+     "id": "7aef748c-2a26-4c09-90b2-72e98b925e96",
      "key": "material",
      "sentence": "11% elastan Forstærkninger af G-1000® ECO på bag, knæ og lommer",
      "value": "11% elastan",
@@ -874,7 +874,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "8752e7ff-8552-4264-ab56-7183cdbd7aa1",
+     "id": "19aad0cc-a66b-4339-a8a3-a86eb509583d",
      "key": "material",
      "sentence": "65% genanvendt polyester 35% økologisk bomuld",
      "value": "65% genanvendt polyester 35% økologisk bomuld",
@@ -883,7 +883,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "3729547d-b94e-4ad9-8826-0069683cd1c8",
+     "id": "cbe52757-ea01-488c-af23-1a26489f91e0",
      "key": "weight",
      "sentence": "Vægt: ca. 697 gram i str. 50",
      "value": "697 g",
@@ -892,7 +892,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "e80da9b5-6015-4bd7-b7b7-7370fc83e317",
+     "id": "9396ac59-9732-4d64-990e-ccc0e2df92f6",
      "key": "weight",
      "sentence": "Vægt 700 g Benlængde Long",
      "value": "700 g",
@@ -901,7 +901,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "1b3675bb-559e-4826-b56b-ca4fb75dd213",
+     "id": "74a6de69-d1fe-4d30-a982-8990e97d12fc",
      "key": "ventilation",
      "sentence": "Skjult netlomme Ventilationsåbninger fra hofter til knæ",
      "value": "Ventilationsåbninger",
@@ -910,7 +910,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "c037a7ad-c541-423d-af8f-71d5f23fcad2",
+     "id": "b276bf1a-280a-46d2-b1b0-5409a9014c5a",
      "key": "pockets",
      "sentence": "Håndlommer 2 benlommer med klapper og knapper",
      "value": "2 benlommer",
@@ -919,7 +919,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "4b216adb-6d4f-4992-b978-f623d275db11",
+     "id": "20f7a3ea-49d1-4d96-a1eb-47b766ba4418",
      "key": "fit",
      "sentence": "Detaljer: Pasform: Regular Fit/Mid Waist",
      "value": "Regular Fit",
@@ -928,7 +928,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "8008054f-64e5-4242-922c-aed5df10ca37",
+     "id": "d3e4429d-796c-45c2-94d0-5d4088555c59",
      "key": "returnWindow",
      "sentence": "365 dages bytte Fri fragt og gratis retur",
      "value": "365 days",
@@ -937,7 +937,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "ac16ab89-27e2-42c0-9dd4-ce11b778d376",
+     "id": "b9ac7990-bebd-4f99-8449-8d01e4cc5024",
      "key": "returnCost",
      "sentence": "365 dages bytte Fri fragt og gratis retur",
      "value": 0,
@@ -946,7 +946,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "329a6a7a-1c4e-4431-b2f8-c62d3355788e",
+     "id": "d27a14a4-81e8-4031-8927-c6e214915bdd",
      "key": "delivery",
      "sentence": "365 dages bytte Fri fragt og gratis retur",
      "value": 0,
@@ -955,8 +955,8 @@
      "date": "2026-12-25"
     }
    ],
-   "lid": "941dcd5d-d342-4e88-b5e2-70f201a283d4",
-   "group": "58086e9c-53a5-4bb2-ac00-94cd488457bb",
+   "lid": "ce209e0d-c49d-4f04-9ef6-9be5b1236fa6",
+   "group": "f6c90a1e-0d73-4efa-942d-d9faeb044759",
    "read": "2026-12-25"
   },
   {
@@ -1003,7 +1003,7 @@
    "terms": [],
    "hints": [
     {
-     "id": "cef00020-efd7-4c7d-a7fd-98572154c7bd",
+     "id": "c235c880-1f62-4833-893f-b8e2f26b439b",
      "key": "material",
      "sentence": "Materialer Softshell: 63 % nylon, 26 % polyester, 11 % elastan",
      "value": "63 % nylon, 26 % polyester, 11 % elastan",
@@ -1012,7 +1012,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "c9bbeda8-b6d1-452d-bf46-b262ae7f68ea",
+     "id": "bab148ad-1421-4e0e-9943-ff144ab31c26",
      "key": "weight",
      "sentence": "Vægt: 610 g Lang benlængde (Long)",
      "value": "610 g",
@@ -1021,7 +1021,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "28af9e74-4ce3-4111-87ce-76ccbfb45eb0",
+     "id": "76ea72a6-6d57-4970-ad0b-7966e6fa3d65",
      "key": "weight",
      "sentence": "Vægt Vægt: 400 gram Varenummer: 38667",
      "value": "400 g",
@@ -1030,7 +1030,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "55c99b44-7e4f-45fa-b50c-d9d23c4111a0",
+     "id": "839ec42a-5edc-4d67-ae9c-fe7d5c1d2e6c",
      "key": "stretch",
      "sentence": "Stretchpaneler på udvalgte områder for høj bevægelsesfrihed",
      "value": "Stretchpaneler",
@@ -1039,7 +1039,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "6e12e012-e53c-42be-8dcb-3dbd59d6c5c5",
+     "id": "29c29984-427f-422d-b812-5d07cbbf8709",
      "key": "ventilation",
      "sentence": "Ventilationslynlåse fra hofte til knæ samt langs læggene",
      "value": "Ventilationslynlåse",
@@ -1048,7 +1048,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "4e955377-b2ba-40cb-a840-c87378ff2294",
+     "id": "3edbe865-14c1-4e22-bd48-328a52898433",
      "key": "pockets",
      "sentence": "To håndlommer og to rummelige benlommer med lynlås",
      "value": "To håndlommer, to rummelige benlommer",
@@ -1057,7 +1057,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "0693163e-daa6-44b2-86ce-ea96155bc3a4",
+     "id": "91891fdd-27c7-4362-b794-9927592f2adb",
      "key": "fit",
      "sentence": "Detaljer Regular Fit Materialer",
      "value": "Regular Fit",
@@ -1066,7 +1066,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "8c4243e7-39cb-49f5-bf86-45ef1ab4c19c",
+     "id": "e97abf56-97de-4010-b4f8-8e0e9d66af5c",
      "key": "returnWindow",
      "sentence": "30 dages returret Find vores butikker",
      "value": "30 days",
@@ -1075,7 +1075,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "ebb281a8-4f9f-423e-9e6f-750417ce73ed",
+     "id": "64a36194-d705-49b8-a9d1-36d6b09a4c9b",
      "key": "delivery",
      "sentence": "Fragt 19 kr.",
      "value": 19,
@@ -1084,7 +1084,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "666a65e4-95af-4c73-96eb-30da44d63d5d",
+     "id": "a9b7fbe6-6e1f-48fa-9191-3ac5d81ffde6",
      "key": "delivery",
      "sentence": "Fri fragt over 799,- Nem bytteservice",
      "value": 0,
@@ -1094,8 +1094,8 @@
      "date": "2026-12-25"
     }
    ],
-   "lid": "69e1278b-9b8b-4fc8-8663-0d60960a63a1",
-   "group": "bafad7b5-d4f6-48c5-bae0-d4c699e51e32",
+   "lid": "22c4d00e-78ec-4d31-ad7f-45e13be955da",
+   "group": "8dcdf21a-07fd-4fcb-8f33-09d9436ef8ec",
    "read": "2026-12-25"
   },
   {
@@ -1142,7 +1142,7 @@
    "terms": [],
    "hints": [
     {
-     "id": "54a8daa9-ca12-4f42-ba87-cd724c9e1374",
+     "id": "f2cc8241-d8e7-449f-8919-381f5b113c1d",
      "key": "material",
      "sentence": "Materialer Materialer Vandtæt PU-coating 100 % genanvendt nylon",
      "value": "100 % genanvendt nylon",
@@ -1151,7 +1151,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "8b63aad3-c0ba-4a45-8e2e-106da20cabb7",
+     "id": "17569bda-2000-491f-a742-3b621e1cbd42",
      "key": "waterproof",
      "sentence": "Materialer Materialer Vandtæt PU-coating 100 % genanvendt nylon",
      "value": "Vandtæt",
@@ -1160,7 +1160,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "ccc91df3-95ab-4dbd-ac3c-a23e2002f820",
+     "id": "c96e9d39-e802-43a4-a5a3-81a429b28034",
      "key": "returnWindow",
      "sentence": "30 dages returret Find vores butikker",
      "value": "30 days",
@@ -1169,7 +1169,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "9aed6031-a101-47b0-838a-74609297851e",
+     "id": "29e55173-dfa5-4518-9a4f-8a6078586001",
      "key": "delivery",
      "sentence": "Fragt 19 kr.",
      "value": 19,
@@ -1178,7 +1178,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "5a6d46fc-b052-4bf5-90b0-1ec017036cd5",
+     "id": "cd4b317d-44b5-40f3-9ced-41aa0b1508fc",
      "key": "delivery",
      "sentence": "Fri fragt over 799,- Nem bytteservice",
      "value": 0,
@@ -1188,8 +1188,8 @@
      "date": "2026-12-25"
     }
    ],
-   "lid": "3deb4a1a-9ef8-4dfe-aaf8-617c4f2869db",
-   "group": "bcc92fea-b82f-4a53-9b11-9e4997249c13",
+   "lid": "811ca72f-51dc-4b75-a584-f2f737342671",
+   "group": "664e0f6b-3b23-4967-a80c-ccb48b74692c",
    "read": "2026-12-25"
   },
   {
@@ -1515,7 +1515,7 @@
    ],
    "hints": [
     {
-     "id": "dc721f13-a1d3-461b-a668-12f4cac8e23a",
+     "id": "43d5f933-7838-462f-a8b0-4cee18ad2d89",
      "key": "weight",
      "sentence": "Vægt: ca. 505 gram Narrow Fit",
      "value": "505 g",
@@ -1524,7 +1524,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "8e6913dc-eae8-4549-ae78-52fff612c057",
+     "id": "93f1d279-cfe8-47a6-ab47-065b678e45ab",
      "key": "weight",
      "sentence": "Vægt 600 g Type Vandrebukser",
      "value": "600 g",
@@ -1533,7 +1533,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "23f411c8-52e3-47bf-b003-dc6fa218010a",
+     "id": "ba9f57c3-dcf6-46cf-94bc-0b8db45e91d0",
      "key": "ventilation",
      "sentence": "Justerbar talje Ventilationsåbninger ved lårene og underbenene",
      "value": "Ventilationsåbninger",
@@ -1542,7 +1542,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "235a9bcb-791d-4595-9da0-4f93fee32178",
+     "id": "8d16f6a5-5cf5-4fd9-8562-ea27505f488a",
      "key": "pockets",
      "sentence": "Bukserne er udstyret med to håndlommer og to benlommer, alle med lynlås.",
      "value": "to håndlommer, to benlommer",
@@ -1551,7 +1551,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "df79ac3e-0d9a-46e5-a515-deefab6ebb0a",
+     "id": "8ee4a22a-5321-4d38-bf88-6c795f204484",
      "key": "pockets",
      "sentence": "To håndlommer med lynlås To benlommer med lynlås",
      "value": "To håndlommer, To benlommer",
@@ -1560,7 +1560,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "25e3d388-2e04-440b-a3e4-cf92943008bb",
+     "id": "2953ccce-cc0d-43b9-8181-7c5e3b5f1127",
      "key": "returnWindow",
      "sentence": "365 dages bytte Fri fragt og gratis retur",
      "value": "365 days",
@@ -1569,7 +1569,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "905924be-7fc0-477e-8880-db5e781a20e6",
+     "id": "5ced6be8-5605-4c82-8192-5055b0024193",
      "key": "returnCost",
      "sentence": "365 dages bytte Fri fragt og gratis retur",
      "value": 0,
@@ -1578,7 +1578,7 @@
      "date": "2026-12-25"
     },
     {
-     "id": "50636f14-fd5e-4b2d-b009-65112b1890ac",
+     "id": "f065572a-ead2-41bd-b9a6-d21841ab9e56",
      "key": "delivery",
      "sentence": "365 dages bytte Fri fragt og gratis retur",
      "value": 0,
@@ -1587,8 +1587,8 @@
      "date": "2026-12-25"
     }
    ],
-   "lid": "00f67fde-2da6-400c-956a-c66f26c50777",
-   "group": "d8929a73-97b0-4a94-ac8d-774d984f6e6e",
+   "lid": "501a77ee-7da3-4e47-9b3a-e15c06ce374f",
+   "group": "87071193-383f-45e0-a342-acfcb01661b3",
    "read": "2026-12-25"
   }
  ],

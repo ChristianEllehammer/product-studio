@@ -25,7 +25,7 @@ const assertNothingCounts = (listing, label) => {
   assert.deepEqual([listing.facts, listing.terms, listing.offers.filter(() => label.startsWith('pasted'))], [{}, [], []], label);
   const p = only(stateWith(listing));
   for (const [key] of model.FACTS) assert.equal(model.factOf(p, key).best, null, label);
-  for (const shop of model.shops(p)) for (const [key] of model.TERMS) assert.equal(model.termOf(p, shop, key), null, label);
+  for (const at of p.listings) for (const [key] of model.TERMS) assert.equal(model.termOf(p, at, key), null, label);
   const swap = model.cheapestSwap(p, '', { refund: 500, returnCost: 0 });
   if (label.startsWith('pasted')) assert.equal(swap, null, label);
   else assert.deepEqual([swap.cost.total, swap.cost.missing.length, /^delivery \((unknown|to confirm)\)$/.test(swap.cost.missing[0])], [100, 1, true], label);
@@ -57,7 +57,7 @@ test('B: confirming records who and when, counts, survives a file, and can be ta
   say(state, p, hintOf(p, 'delivery'));
   const weight = say(state, p, hintOf(p, 'weight'));
   p = only(state);
-  assert.deepEqual([model.termOf(p, 'shop.example.com', 'delivery').via, model.termOf(p, 'shop.example.com', 'delivery').date], ['confirmed by you', DAY]);
+  assert.deepEqual([model.termOf(p, p.listings[0], 'delivery').via, model.termOf(p, p.listings[0], 'delivery').date], ['confirmed by you', DAY]);
   assert.ok(!model.cheapestSwap(p, '', {}).cost.missing.some((m) => m.startsWith('delivery')));
   assert.deepEqual([model.factOf(p, 'weight').best.value, model.factOf(p, 'weight').differs], ['505 g', true]);
   const other = model.emptyState();
@@ -75,7 +75,7 @@ test('C: no currency is assumed; the picked price carries the picked currency', 
   say(state, only(state), sek, 'DKK');
   assert.deepEqual(model.shopOffers(only(state)).map((o) => [o.price, o.currency]), [[1299, 'SEK']]);
   say(state, only(state), plain, 'DKK');
-  assert.deepEqual(model.shopOffers(only(state)).map((o) => [o.price, o.currency]), [[500, 'DKK']], 'your newest price for the shop');
+  assert.deepEqual(model.shopOffers(only(state)).map((o) => [o.price, o.currency]), [[500, 'DKK']], 'your newest price for the listing');
 });
 
 const priced = (price, extra) => pasted(`${price} kr. 100% nylon`, extra);
@@ -102,8 +102,8 @@ test('E: terms are never carried to another product as a fact, only suggested', 
   model.enter(state, only(state).id, { type: 'typed', key: 'delivery', shop: 'Cabin', value: 39, date: DAY }, tick());
   model.addListing(state, b, DAY);
   const [first, second] = model.views(state);
-  assert.equal(model.termOf(second, 'Cabin', 'delivery'), null);
-  assert.deepEqual(model.sameShop([first, second], second, 'Cabin', 'delivery').map((h) => [h.value, h.sentence]), [[39, 'Same shop said this for Pant']]);
+  assert.equal(model.termOf(second, second.listings[0], 'delivery'), null);
+  assert.deepEqual(model.sameShop([first, second], second, second.listings[0], 'delivery').map((h) => [h.value, h.sentence]), [[39, 'Same shop said this for Pant']]);
   pick(state, second);
   assert.equal(model.cheapestSwap(model.views(state)[1], '', {}, model.views(state)).cost.missing[0], 'delivery (to confirm)');
 });
