@@ -1,18 +1,42 @@
 # Product Studio
 
-Open-source, buyer-first product comparison across brands and retailers.
-
-## Alpha scope
-Discover alternatives, import source-backed product facts, compare differences, and evaluate incremental utility against products already owned. Private ownership and purchase data must never be committed.
-
-## Acceptance scenario
-Compare outdoor trousers across retailers and brands, including replacement cost after a return. Unknown facts remain unknown. Distinguish product identity, variants and retailer offers.
-
-## Architecture
-Start with a dependency-free local-first web interface; introduce server-side discovery only with safe URL handling, source attribution, rate limits and explicit provider configuration. No paid ranking.
+Open-source, buyer-first product comparison across brands and shops. The first slice answers one
+question: **you are returning a pair of outdoor trousers; what does swapping cost, and what do you get?**
 
 ## Run
-Serve the repository with `python3 -m http.server 8000` and open localhost:8000 once the application is present.
 
-## Status
-Early development; live discovery and production readiness are not yet established.
+Node 22 or newer. Nothing to install to use it.
+
+```sh
+npm start          # http://127.0.0.1:8000
+```
+
+Choose **Open the trousers example**, or add a product by its page address or by pasted text.
+
+## What it does
+
+- Reads one public product page at a time: https only, no private network addresses, size and time
+  limits, every redirect checked again, `robots.txt` honoured. Structured product data (JSON-LD) first.
+- Keeps product, variant (size, colour) and shop offer apart. Listings that share a product number
+  become one product with several offers; matching names alone only raise a question.
+- Shows each fact with its source and date. What no rule finds is shown as unknown; you can add or
+  correct it, and it is marked as entered by you.
+- Computes: new price + delivery + sending the old pair back − your refund. Unknown parts are named,
+  never counted as free.
+- The pair you have stays in your browser. Export leaves it out unless you ask.
+
+## Limits
+
+- The example holds prices and facts read on 2026-12-25 from revolutionrace.dk, eventyrsport.dk and
+  friluftsland.dk. They go out of date; check the shop before buying.
+- Extraction rules are written for Danish and English trouser pages. They record what the page says,
+  not whether it is true. Pocket lists may be incomplete.
+- RevolutionRace pages give no size or product number, so size stock there is not confirmed.
+- One shop tried (lundhags.com) answered `429 Too Many Requests`; it was left alone. Use pasted text.
+- There is no product search or discovery: you bring the pages.
+- DKK only for the swap cost. No ranking is paid for.
+
+## Develop
+
+`npm ci`, then `npm run check`. See [AGENTS.md](AGENTS.md). Screenshots and a walk-through from the
+browser flow are in [docs/evidence](docs/evidence).

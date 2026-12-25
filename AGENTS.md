@@ -1,0 +1,41 @@
+# AGENTS.md
+
+## Project
+
+Product Studio: compare products across brands and shops, and see what swapping a returned item
+costs. A small local Node server plus a browser app with no build step and no runtime
+dependencies. See `README.md`.
+
+## Check
+
+`npm run check` is the one check: syntax of every file and the tests. Node 26 (`.nvmrc`), `npm ci`.
+CI (`.github/workflows/ci.yml`) runs the same command. It skips changes that only touch documentation.
+It does not run the browser flow: `npm run test:browser` needs a Playwright Chromium on the machine
+(set `CHROMIUM_PATH` if its revision differs) and `ffmpeg`, runs headless and rewrites `docs/evidence`.
+`npm run test:browser -- --live` also fetches the real shop pages and rewrites `public/example.json`.
+
+## Structure
+
+- `server`: safe fetching (`safefetch.mjs`), fact extraction (`extract.mjs`), local server.
+- `public`: the app; `lib/model.js` holds product, variant, offer, merge and cost rules.
+- `test`: `node --test`, made-up pages only, no network beyond the local machine.
+
+## Rules that matter here
+
+- The repository is public. Never commit real purchases, order numbers, names, sizes, email text,
+  local paths or secrets. The owned pair in evidence is made up.
+- Store facts with source address and date. No copied descriptions, product photos or shop logos.
+- A fact that no rule finds stays unknown. Never fill one by guessing.
+- Fetch politely: keep the robots.txt check and the spacing. A shop that refuses is a limit, not
+  something to work around.
+- Changes to `safefetch.mjs` need an attack-case test.
+
+## Never
+
+- Skip or weaken a test, or raise a time limit, to get a green run.
+- Merge with a red check, force-push or use `--no-verify`.
+- Deploy, release, post, edit `.env` files, or put secrets in the repo, in CI or in logs.
+
+## Reporting
+
+Say what changed, what you ran and its result, what is left, and the exact head commit.

@@ -1,0 +1,1468 @@
+{
+ "format": "product-studio/comparison",
+ "version": 2,
+ "size": "",
+ "products": [
+  {
+   "id": "5a109b19-cb8e-47ac-b7e7-d9b17b7ed238",
+   "name": "Nordwand Pro Pants",
+   "brand": "RevolutionRace",
+   "mpn": "11028_4784",
+   "variants": [
+    {
+     "size": null,
+     "colour": "Orange",
+     "gtin": null,
+     "key": "v:orange|"
+    }
+   ],
+   "offers": [
+    {
+     "shop": "revolutionrace.dk",
+     "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
+     "date": "2026-12-25",
+     "variant": "v:orange|",
+     "price": 849,
+     "currency": "DKK",
+     "availability": "in stock"
+    }
+   ],
+   "facts": {
+    "material": [
+     {
+      "value": "65% polyester, 35% bomuld · 94% polyamid, 6% elastan · 80% polyester (genanvendt), 20% bomuld · 95% polyester (genanvendt), 5% polyester",
+      "found": "fibre percentages",
+      "via": "product text",
+      "shop": "revolutionrace.dk",
+      "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
+      "date": "2026-12-25"
+     }
+    ],
+    "weight": [
+     {
+      "value": "670 g",
+      "found": "weight",
+      "via": "structured data",
+      "shop": "revolutionrace.dk",
+      "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
+      "date": "2026-12-25"
+     }
+    ],
+    "waterproof": [
+     {
+      "value": "Water-repellent, not rated waterproof",
+      "found": "DWR",
+      "via": "product text",
+      "shop": "revolutionrace.dk",
+      "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
+      "date": "2026-12-25"
+     }
+    ],
+    "stretch": [
+     {
+      "value": "4-way stretch",
+      "found": "Firevejsstræk",
+      "via": "product text",
+      "shop": "revolutionrace.dk",
+      "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
+      "date": "2026-12-25"
+     }
+    ],
+    "ventilation": [
+     {
+      "value": "Zip vents",
+      "found": "ventilationslynlåsene",
+      "via": "product text",
+      "shop": "revolutionrace.dk",
+      "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
+      "date": "2026-12-25"
+     }
+    ],
+    "pockets": [
+     {
+      "value": "6 pockets",
+      "found": "Seks lommer",
+      "via": "product text",
+      "shop": "revolutionrace.dk",
+      "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
+      "date": "2026-12-25"
+     }
+    ],
+    "fit": [
+     {
+      "value": "Regular fit",
+      "found": "Regular fit",
+      "via": "product text",
+      "shop": "revolutionrace.dk",
+      "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
+      "date": "2026-12-25"
+     }
+    ]
+   },
+   "terms": [
+    {
+     "key": "returnWindow",
+     "value": "until 31/01/27",
+     "found": "returret indtil 31/01/27",
+     "via": "page text",
+     "shop": "revolutionrace.dk",
+     "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
+     "date": "2026-12-25"
+    },
+    {
+     "key": "delivery",
+     "value": 0,
+     "found": "Fri fragt over 800",
+     "via": "page text",
+     "shop": "revolutionrace.dk",
+     "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
+     "date": "2026-12-25",
+     "over": 800
+    },
+    {
+     "key": "returnCost",
+     "value": 0,
+     "found": "gratis returnering",
+     "via": "page text",
+     "shop": "revolutionrace.dk",
+     "url": "https://www.revolutionrace.dk/kundeservice/returnering-ombytning-produktreklamationer",
+     "date": "2026-12-25"
+    }
+   ]
+  },
+  {
+   "id": "cf03ab75-8fc6-4fa3-9686-780a1b9d313b",
+   "name": "Cyclone Zip-up 3L Pants",
+   "brand": "RevolutionRace",
+   "mpn": "10745_2891",
+   "variants": [
+    {
+     "size": null,
+     "colour": "Grøn",
+     "gtin": null,
+     "key": "v:grøn|"
+    }
+   ],
+   "offers": [
+    {
+     "shop": "revolutionrace.dk",
+     "url": "https://www.revolutionrace.dk/herre/bukser/skalbukser/cyclone-zip-up-3l-pants-men",
+     "date": "2026-12-25",
+     "variant": "v:grøn|",
+     "price": 399,
+     "currency": "DKK",
+     "availability": "out of stock"
+    }
+   ],
+   "facts": {
+    "material": [
+     {
+      "value": "100% polyester · 85% polyamid (genanvendt), 15% elastan · 100% polyamid",
+      "found": "fibre percentages",
+      "via": "product text",
+      "shop": "revolutionrace.dk",
+      "url": "https://www.revolutionrace.dk/herre/bukser/skalbukser/cyclone-zip-up-3l-pants-men",
+      "date": "2026-12-25"
+     }
+    ],
+    "weight": [
+     {
+      "value": "644 g",
+      "found": "weight",
+      "via": "structured data",
+      "shop": "revolutionrace.dk",
+      "url": "https://www.revolutionrace.dk/herre/bukser/skalbukser/cyclone-zip-up-3l-pants-men",
+      "date": "2026-12-25"
+     }
+    ],
+    "waterproof": [
+     {
+      "value": "20 000 mm water column",
+      "found": "Vandsøjle: 20 000 mm",
+      "via": "product text",
+      "shop": "revolutionrace.dk",
+      "url": "https://www.revolutionrace.dk/herre/bukser/skalbukser/cyclone-zip-up-3l-pants-men",
+      "date": "2026-12-25"
+     }
+    ],
+    "stretch": [
+     {
+      "value": "4-way stretch",
+      "found": "4-vejs stretchstof",
+      "via": "product text",
+      "shop": "revolutionrace.dk",
+      "url": "https://www.revolutionrace.dk/herre/bukser/skalbukser/cyclone-zip-up-3l-pants-men",
+      "date": "2026-12-25"
+     }
+    ],
+    "pockets": [
+     {
+      "value": "2 side (may not be all)",
+      "found": "pocket list",
+      "via": "product text",
+      "shop": "revolutionrace.dk",
+      "url": "https://www.revolutionrace.dk/herre/bukser/skalbukser/cyclone-zip-up-3l-pants-men",
+      "date": "2026-12-25"
+     }
+    ],
+    "fit": [
+     {
+      "value": "Regular fit",
+      "found": "Regular fit",
+      "via": "product text",
+      "shop": "revolutionrace.dk",
+      "url": "https://www.revolutionrace.dk/herre/bukser/skalbukser/cyclone-zip-up-3l-pants-men",
+      "date": "2026-12-25"
+     }
+    ]
+   },
+   "terms": [
+    {
+     "key": "returnWindow",
+     "value": "until 31/01/27",
+     "found": "returret indtil 31/01/27",
+     "via": "page text",
+     "shop": "revolutionrace.dk",
+     "url": "https://www.revolutionrace.dk/herre/bukser/skalbukser/cyclone-zip-up-3l-pants-men",
+     "date": "2026-12-25"
+    },
+    {
+     "key": "delivery",
+     "value": 0,
+     "found": "Fri fragt over 800",
+     "via": "page text",
+     "shop": "revolutionrace.dk",
+     "url": "https://www.revolutionrace.dk/herre/bukser/skalbukser/cyclone-zip-up-3l-pants-men",
+     "date": "2026-12-25",
+     "over": 800
+    },
+    {
+     "key": "returnWindow",
+     "value": "until 31/01/27",
+     "found": "returret indtil 31/01/27",
+     "via": "page text",
+     "shop": "revolutionrace.dk",
+     "url": "https://www.revolutionrace.dk/kundeservice/returnering-ombytning-produktreklamationer",
+     "date": "2026-12-25"
+    },
+    {
+     "key": "returnCost",
+     "value": 0,
+     "found": "gratis returnering",
+     "via": "page text",
+     "shop": "revolutionrace.dk",
+     "url": "https://www.revolutionrace.dk/kundeservice/returnering-ombytning-produktreklamationer",
+     "date": "2026-12-25"
+    },
+    {
+     "key": "delivery",
+     "value": 0,
+     "over": 800,
+     "found": "Fri fragt over 800",
+     "via": "page text",
+     "shop": "revolutionrace.dk",
+     "url": "https://www.revolutionrace.dk/kundeservice/returnering-ombytning-produktreklamationer",
+     "date": "2026-12-25"
+    }
+   ]
+  },
+  {
+   "id": "2eb53ca9-bdf9-4542-9159-38c31fdb910b",
+   "name": "Keb Trousers Men Long",
+   "brand": "Fjällräven",
+   "mpn": null,
+   "variants": [
+    {
+     "size": "44",
+     "colour": "Black-550",
+     "gtin": "7323450915056",
+     "key": "g:07323450915056"
+    },
+    {
+     "size": "46",
+     "colour": "Black-550",
+     "gtin": "7323450915353",
+     "key": "g:07323450915353"
+    },
+    {
+     "size": "48",
+     "colour": "Black-550",
+     "gtin": "7323450915650",
+     "key": "g:07323450915650"
+    },
+    {
+     "size": "50",
+     "colour": "Black-550",
+     "gtin": "7323450915957",
+     "key": "g:07323450915957"
+    },
+    {
+     "size": "52",
+     "colour": "Black-550",
+     "gtin": "7323450916251",
+     "key": "g:07323450916251"
+    },
+    {
+     "size": "54",
+     "colour": "Black-550",
+     "gtin": "7323450916558",
+     "key": "g:07323450916558"
+    },
+    {
+     "size": "56",
+     "colour": "Black-550",
+     "gtin": "7323450916855",
+     "key": "g:07323450916855"
+    },
+    {
+     "size": "58",
+     "colour": "Black-550",
+     "gtin": "7323450917159",
+     "key": "g:07323450917159"
+    },
+    {
+     "size": "60",
+     "colour": "Black-550",
+     "gtin": "7323450917456",
+     "key": "g:07323450917456"
+    },
+    {
+     "size": "44",
+     "colour": "Dark Navy-Uncle Blue-555-520",
+     "gtin": "7323450915070",
+     "key": "g:07323450915070"
+    },
+    {
+     "size": "46",
+     "colour": "Dark Navy-Uncle Blue-555-520",
+     "gtin": "7323450915377",
+     "key": "g:07323450915377"
+    },
+    {
+     "size": "48",
+     "colour": "Dark Navy-Uncle Blue-555-520",
+     "gtin": "7323450915674",
+     "key": "g:07323450915674"
+    },
+    {
+     "size": "50",
+     "colour": "Dark Navy-Uncle Blue-555-520",
+     "gtin": "7323450915971",
+     "key": "g:07323450915971"
+    },
+    {
+     "size": "52",
+     "colour": "Dark Navy-Uncle Blue-555-520",
+     "gtin": "7323450916275",
+     "key": "g:07323450916275"
+    },
+    {
+     "size": "54",
+     "colour": "Dark Navy-Uncle Blue-555-520",
+     "gtin": "7323450916572",
+     "key": "g:07323450916572"
+    },
+    {
+     "size": "56",
+     "colour": "Dark Navy-Uncle Blue-555-520",
+     "gtin": "7323450916879",
+     "key": "g:07323450916879"
+    },
+    {
+     "size": "58",
+     "colour": "Dark Navy-Uncle Blue-555-520",
+     "gtin": "7323450917173",
+     "key": "g:07323450917173"
+    },
+    {
+     "size": "60",
+     "colour": "Dark Navy-Uncle Blue-555-520",
+     "gtin": "7323450917470",
+     "key": "g:07323450917470"
+    },
+    {
+     "size": "44",
+     "colour": "Deep Forest-Laurel Green-662-6",
+     "gtin": "7323450915100",
+     "key": "g:07323450915100"
+    },
+    {
+     "size": "46",
+     "colour": "Deep Forest-Laurel Green-662-6",
+     "gtin": "7323450915407",
+     "key": "g:07323450915407"
+    },
+    {
+     "size": "48",
+     "colour": "Deep Forest-Laurel Green-662-6",
+     "gtin": "7323450915704",
+     "key": "g:07323450915704"
+    },
+    {
+     "size": "50",
+     "colour": "Deep Forest-Laurel Green-662-6",
+     "gtin": "7323450916008",
+     "key": "g:07323450916008"
+    },
+    {
+     "size": "52",
+     "colour": "Deep Forest-Laurel Green-662-6",
+     "gtin": "7323450916305",
+     "key": "g:07323450916305"
+    },
+    {
+     "size": "54",
+     "colour": "Deep Forest-Laurel Green-662-6",
+     "gtin": "7323450916602",
+     "key": "g:07323450916602"
+    },
+    {
+     "size": "56",
+     "colour": "Deep Forest-Laurel Green-662-6",
+     "gtin": "7323450916909",
+     "key": "g:07323450916909"
+    },
+    {
+     "size": "58",
+     "colour": "Deep Forest-Laurel Green-662-6",
+     "gtin": "7323450917203",
+     "key": "g:07323450917203"
+    },
+    {
+     "size": "60",
+     "colour": "Deep Forest-Laurel Green-662-6",
+     "gtin": "7323450917500",
+     "key": "g:07323450917500"
+    },
+    {
+     "size": "46",
+     "colour": "Wood Brown",
+     "gtin": "7323451209109",
+     "key": "g:07323451209109"
+    },
+    {
+     "size": "48",
+     "colour": "Wood Brown",
+     "gtin": "7323451209130",
+     "key": "g:07323451209130"
+    },
+    {
+     "size": "50",
+     "colour": "Wood Brown",
+     "gtin": "7323451209161",
+     "key": "g:07323451209161"
+    },
+    {
+     "size": "52",
+     "colour": "Wood Brown",
+     "gtin": "7323451209192",
+     "key": "g:07323451209192"
+    },
+    {
+     "size": "54",
+     "colour": "Wood Brown",
+     "gtin": "7323451209222",
+     "key": "g:07323451209222"
+    },
+    {
+     "size": "56",
+     "colour": "Wood Brown",
+     "gtin": "7323451209253",
+     "key": "g:07323451209253"
+    },
+    {
+     "size": "58",
+     "colour": "Wood Brown",
+     "gtin": "7323451209284",
+     "key": "g:07323451209284"
+    }
+   ],
+   "offers": [
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450915056",
+     "price": 1601,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450915353",
+     "price": 1601,
+     "currency": "DKK",
+     "availability": "in stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450915650",
+     "price": 1601,
+     "currency": "DKK",
+     "availability": "in stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450915957",
+     "price": 1601,
+     "currency": "DKK",
+     "availability": "in stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450916251",
+     "price": 1601,
+     "currency": "DKK",
+     "availability": "in stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450916558",
+     "price": 1601,
+     "currency": "DKK",
+     "availability": "in stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450916855",
+     "price": 1601,
+     "currency": "DKK",
+     "availability": "in stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450917159",
+     "price": 1601,
+     "currency": "DKK",
+     "availability": "in stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450917456",
+     "price": 1601,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450915070",
+     "price": 1525,
+     "currency": "DKK",
+     "availability": "in stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450915377",
+     "price": 1525,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450915674",
+     "price": 1525,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450915971",
+     "price": 1525,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450916275",
+     "price": 1525,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450916572",
+     "price": 1525,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450916879",
+     "price": 1525,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450917173",
+     "price": 1525,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450917470",
+     "price": 1525,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450915100",
+     "price": 1172,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450915407",
+     "price": 1172,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450915704",
+     "price": 1172,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450916008",
+     "price": 1172,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450916305",
+     "price": 1172,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450916602",
+     "price": 1172,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450916909",
+     "price": 1172,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450917203",
+     "price": 1172,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323450917500",
+     "price": 1172,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323451209109",
+     "price": 1999,
+     "currency": "DKK",
+     "availability": "in stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323451209130",
+     "price": 1999,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323451209161",
+     "price": 1999,
+     "currency": "DKK",
+     "availability": "in stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323451209192",
+     "price": 1999,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323451209222",
+     "price": 1999,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323451209253",
+     "price": 1999,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25",
+     "variant": "g:07323451209284",
+     "price": 1999,
+     "currency": "DKK",
+     "availability": "in stock"
+    }
+   ],
+   "facts": {
+    "material": [
+     {
+      "value": "63% genanvendt polyamid, 26% genanvendt polyester, 11% elastan · 65% genanvendt polyester, 35% økologisk bomuld",
+      "found": "fibre percentages",
+      "via": "product text",
+      "shop": "eventyrsport.dk",
+      "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+      "date": "2026-12-25"
+     }
+    ],
+    "weight": [
+     {
+      "value": "700 g",
+      "found": "weight",
+      "via": "structured data",
+      "shop": "eventyrsport.dk",
+      "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+      "date": "2026-12-25"
+     }
+    ],
+    "stretch": [
+     {
+      "value": "Stretch mentioned",
+      "found": "strækbart",
+      "via": "product text",
+      "shop": "eventyrsport.dk",
+      "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+      "date": "2026-12-25"
+     }
+    ],
+    "ventilation": [
+     {
+      "value": "Zip vents",
+      "found": "Ventilationsåbninger",
+      "via": "product text",
+      "shop": "eventyrsport.dk",
+      "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+      "date": "2026-12-25"
+     }
+    ],
+    "pockets": [
+     {
+      "value": "2 leg, 2 hand (may not be all)",
+      "found": "pocket list",
+      "via": "product text",
+      "shop": "eventyrsport.dk",
+      "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+      "date": "2026-12-25"
+     }
+    ],
+    "fit": [
+     {
+      "value": "Regular fit",
+      "found": "Regular Fit",
+      "via": "product text",
+      "shop": "eventyrsport.dk",
+      "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+      "date": "2026-12-25"
+     }
+    ]
+   },
+   "terms": [
+    {
+     "key": "returnWindow",
+     "value": "365 days",
+     "found": "365 dages retur",
+     "via": "page text",
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25"
+    },
+    {
+     "key": "returnCost",
+     "value": 0,
+     "found": "gratis retur",
+     "via": "page text",
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25"
+    },
+    {
+     "key": "delivery",
+     "value": 0,
+     "found": "Fri fragt",
+     "via": "page text",
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
+     "date": "2026-12-25"
+    }
+   ]
+  },
+  {
+   "id": "4cc5b2d6-a006-43de-9e23-8036a7eb2308",
+   "name": "Mens Keb Trousers Long",
+   "brand": "Fjällräven",
+   "mpn": null,
+   "variants": [
+    {
+     "size": "46",
+     "colour": "Brun (TIMBER BROWN-CHESTNUT/248-230)",
+     "gtin": "7323450727932",
+     "key": "g:07323450727932"
+    },
+    {
+     "size": "56",
+     "colour": "Grøn (DEEP FOREST-LAUREL GRN/662-625)",
+     "gtin": "7323450493080",
+     "key": "g:07323450493080"
+    }
+   ],
+   "offers": [
+    {
+     "shop": "friluftsland.dk",
+     "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
+     "date": "2026-12-25",
+     "variant": "g:07323450727932",
+     "price": 1999,
+     "currency": "DKK",
+     "availability": "in stock"
+    },
+    {
+     "shop": "friluftsland.dk",
+     "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
+     "date": "2026-12-25",
+     "variant": "g:07323450493080",
+     "price": 1999,
+     "currency": "DKK",
+     "availability": "in stock"
+    }
+   ],
+   "facts": {
+    "material": [
+     {
+      "value": "65% polyester, 35% bomuld · 63% nylon, 26% polyester, 11% elastan",
+      "found": "fibre percentages",
+      "via": "product text",
+      "shop": "friluftsland.dk",
+      "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
+      "date": "2026-12-25"
+     }
+    ],
+    "weight": [
+     {
+      "value": "610 g",
+      "found": "Vægt: 610 g",
+      "via": "product text",
+      "shop": "friluftsland.dk",
+      "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
+      "date": "2026-12-25"
+     }
+    ],
+    "stretch": [
+     {
+      "value": "Stretch panels",
+      "found": "stretchpaneler",
+      "via": "product text",
+      "shop": "friluftsland.dk",
+      "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
+      "date": "2026-12-25"
+     }
+    ],
+    "ventilation": [
+     {
+      "value": "Zip vents",
+      "found": "ventilationslynlåse",
+      "via": "product text",
+      "shop": "friluftsland.dk",
+      "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
+      "date": "2026-12-25"
+     }
+    ],
+    "pockets": [
+     {
+      "value": "2 hand, 2 leg, 2 thigh (may not be all)",
+      "found": "pocket list",
+      "via": "product text",
+      "shop": "friluftsland.dk",
+      "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
+      "date": "2026-12-25"
+     }
+    ],
+    "fit": [
+     {
+      "value": "Regular fit",
+      "found": "Regular fit",
+      "via": "product text",
+      "shop": "friluftsland.dk",
+      "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
+      "date": "2026-12-25"
+     }
+    ]
+   },
+   "terms": [
+    {
+     "key": "returnWindow",
+     "value": "30 days",
+     "found": "30 dages returret",
+     "via": "page text",
+     "shop": "friluftsland.dk",
+     "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
+     "date": "2026-12-25"
+    },
+    {
+     "key": "delivery",
+     "value": 0,
+     "found": "Fri fragt over 799",
+     "via": "page text",
+     "shop": "friluftsland.dk",
+     "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
+     "date": "2026-12-25",
+     "over": 799
+    }
+   ]
+  },
+  {
+   "id": "2e3200a1-2ab7-4f11-bb92-0038a5ec7e58",
+   "name": "Mens Precip Eco Pant",
+   "brand": "Marmot",
+   "mpn": null,
+   "variants": [
+    {
+     "size": "X-large",
+     "colour": "Sort (BLACK)",
+     "gtin": "889169478642",
+     "key": "g:00889169478642"
+    },
+    {
+     "size": "Small",
+     "colour": "Sort (BLACK)",
+     "gtin": "889169478611",
+     "key": "g:00889169478611"
+    }
+   ],
+   "offers": [
+    {
+     "shop": "friluftsland.dk",
+     "url": "https://www.friluftsland.dk/herre/vandtaette-bukser/marmot-mens-precip-eco-pant",
+     "date": "2026-12-25",
+     "variant": "g:00889169478642",
+     "price": 639,
+     "currency": "DKK",
+     "availability": "in stock"
+    },
+    {
+     "shop": "friluftsland.dk",
+     "url": "https://www.friluftsland.dk/herre/vandtaette-bukser/marmot-mens-precip-eco-pant",
+     "date": "2026-12-25",
+     "variant": "g:00889169478611",
+     "price": 639,
+     "currency": "DKK",
+     "availability": "in stock"
+    }
+   ],
+   "facts": {
+    "material": [
+     {
+      "value": "100% genanvendt nylon",
+      "found": "fibre percentages",
+      "via": "product text",
+      "shop": "friluftsland.dk",
+      "url": "https://www.friluftsland.dk/herre/vandtaette-bukser/marmot-mens-precip-eco-pant",
+      "date": "2026-12-25"
+     }
+    ],
+    "waterproof": [
+     {
+      "value": "Called waterproof, no rating",
+      "found": "vandtæt",
+      "via": "product text",
+      "shop": "friluftsland.dk",
+      "url": "https://www.friluftsland.dk/herre/vandtaette-bukser/marmot-mens-precip-eco-pant",
+      "date": "2026-12-25"
+     }
+    ],
+    "pockets": [
+     {
+      "value": "2 hand (may not be all)",
+      "found": "pocket list",
+      "via": "product text",
+      "shop": "friluftsland.dk",
+      "url": "https://www.friluftsland.dk/herre/vandtaette-bukser/marmot-mens-precip-eco-pant",
+      "date": "2026-12-25"
+     }
+    ]
+   },
+   "terms": [
+    {
+     "key": "returnWindow",
+     "value": "30 days",
+     "found": "30 dages returret",
+     "via": "page text",
+     "shop": "friluftsland.dk",
+     "url": "https://www.friluftsland.dk/herre/vandtaette-bukser/marmot-mens-precip-eco-pant",
+     "date": "2026-12-25"
+    },
+    {
+     "key": "delivery",
+     "value": 0,
+     "found": "Fri fragt over 799",
+     "via": "page text",
+     "shop": "friluftsland.dk",
+     "url": "https://www.friluftsland.dk/herre/vandtaette-bukser/marmot-mens-precip-eco-pant",
+     "date": "2026-12-25",
+     "over": 799
+    }
+   ]
+  },
+  {
+   "id": "37ba8e8f-8c2b-43e8-b6b7-90ed71b13fa1",
+   "name": "Makke Pant Men Long",
+   "brand": "Lundhags",
+   "mpn": null,
+   "variants": [
+    {
+     "size": "46",
+     "colour": "Black",
+     "gtin": "7318731786760",
+     "key": "g:07318731786760"
+    },
+    {
+     "size": "48",
+     "colour": "Black",
+     "gtin": "7318731786777",
+     "key": "g:07318731786777"
+    },
+    {
+     "size": "50",
+     "colour": "Black",
+     "gtin": "7318731786784",
+     "key": "g:07318731786784"
+    },
+    {
+     "size": "52",
+     "colour": "Black",
+     "gtin": "7318731786791",
+     "key": "g:07318731786791"
+    },
+    {
+     "size": "54",
+     "colour": "Black",
+     "gtin": "7318731786807",
+     "key": "g:07318731786807"
+    },
+    {
+     "size": "56",
+     "colour": "Black",
+     "gtin": "7318731786814",
+     "key": "g:07318731786814"
+    },
+    {
+     "size": "46L",
+     "colour": "GRANITE-CHARCOAL",
+     "gtin": "7318731828729",
+     "key": "g:07318731828729"
+    },
+    {
+     "size": "48L",
+     "colour": "GRANITE-CHARCOAL",
+     "gtin": "7318731828736",
+     "key": "g:07318731828736"
+    },
+    {
+     "size": "50L",
+     "colour": "GRANITE-CHARCOAL",
+     "gtin": "7318731828743",
+     "key": "g:07318731828743"
+    },
+    {
+     "size": "52L",
+     "colour": "GRANITE-CHARCOAL",
+     "gtin": "7318731828750",
+     "key": "g:07318731828750"
+    },
+    {
+     "size": "54L",
+     "colour": "GRANITE-CHARCOAL",
+     "gtin": "7318731828767",
+     "key": "g:07318731828767"
+    },
+    {
+     "size": "56L",
+     "colour": "GRANITE-CHARCOAL",
+     "gtin": "7318731828774",
+     "key": "g:07318731828774"
+    },
+    {
+     "size": "46",
+     "colour": "Light Navy/Deep Blue-671",
+     "gtin": "7045952789293",
+     "key": "g:07045952789293"
+    },
+    {
+     "size": "48",
+     "colour": "Light Navy/Deep Blue-671",
+     "gtin": "7045952789309",
+     "key": "g:07045952789309"
+    },
+    {
+     "size": "50",
+     "colour": "Light Navy/Deep Blue-671",
+     "gtin": "7045952789316",
+     "key": "g:07045952789316"
+    },
+    {
+     "size": "52",
+     "colour": "Light Navy/Deep Blue-671",
+     "gtin": "7045952789323",
+     "key": "g:07045952789323"
+    },
+    {
+     "size": "54",
+     "colour": "Light Navy/Deep Blue-671",
+     "gtin": "7045952789330",
+     "key": "g:07045952789330"
+    },
+    {
+     "size": "56",
+     "colour": "Light Navy/Deep Blue-671",
+     "gtin": "7045952789347",
+     "key": "g:07045952789347"
+    }
+   ],
+   "offers": [
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25",
+     "variant": "g:07318731786760",
+     "price": 1193,
+     "currency": "DKK",
+     "availability": "in stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25",
+     "variant": "g:07318731786777",
+     "price": 1193,
+     "currency": "DKK",
+     "availability": "in stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25",
+     "variant": "g:07318731786784",
+     "price": 1193,
+     "currency": "DKK",
+     "availability": "in stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25",
+     "variant": "g:07318731786791",
+     "price": 1193,
+     "currency": "DKK",
+     "availability": "in stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25",
+     "variant": "g:07318731786807",
+     "price": 1193,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25",
+     "variant": "g:07318731786814",
+     "price": 1193,
+     "currency": "DKK",
+     "availability": "in stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25",
+     "variant": "g:07318731828729",
+     "price": 974,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25",
+     "variant": "g:07318731828736",
+     "price": 974,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25",
+     "variant": "g:07318731828743",
+     "price": 974,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25",
+     "variant": "g:07318731828750",
+     "price": 974,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25",
+     "variant": "g:07318731828767",
+     "price": 974,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25",
+     "variant": "g:07318731828774",
+     "price": 974,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25",
+     "variant": "g:07045952789293",
+     "price": 1119,
+     "currency": "DKK",
+     "availability": "in stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25",
+     "variant": "g:07045952789309",
+     "price": 1119,
+     "currency": "DKK",
+     "availability": "in stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25",
+     "variant": "g:07045952789316",
+     "price": 1119,
+     "currency": "DKK",
+     "availability": "in stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25",
+     "variant": "g:07045952789323",
+     "price": 1119,
+     "currency": "DKK",
+     "availability": "out of stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25",
+     "variant": "g:07045952789330",
+     "price": 1119,
+     "currency": "DKK",
+     "availability": "in stock"
+    },
+    {
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25",
+     "variant": "g:07045952789347",
+     "price": 1119,
+     "currency": "DKK",
+     "availability": "out of stock"
+    }
+   ],
+   "facts": {
+    "material": [
+     {
+      "value": "65% genanvendt polyester, 35% økologisk bomuld · 93% polyamid, 7% elastan · 76% polyamid",
+      "found": "fibre percentages",
+      "via": "product text",
+      "shop": "eventyrsport.dk",
+      "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+      "date": "2026-12-25"
+     }
+    ],
+    "weight": [
+     {
+      "value": "600 g",
+      "found": "weight",
+      "via": "structured data",
+      "shop": "eventyrsport.dk",
+      "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+      "date": "2026-12-25"
+     }
+    ],
+    "waterproof": [
+     {
+      "value": "Water-repellent, not rated waterproof",
+      "found": "vandafvisende",
+      "via": "product text",
+      "shop": "eventyrsport.dk",
+      "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+      "date": "2026-12-25"
+     }
+    ],
+    "stretch": [
+     {
+      "value": "Stretch mentioned",
+      "found": "strækbart",
+      "via": "product text",
+      "shop": "eventyrsport.dk",
+      "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+      "date": "2026-12-25"
+     }
+    ],
+    "ventilation": [
+     {
+      "value": "Zip vents",
+      "found": "ventilationsåbninger",
+      "via": "product text",
+      "shop": "eventyrsport.dk",
+      "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+      "date": "2026-12-25"
+     }
+    ],
+    "pockets": [
+     {
+      "value": "2 hand, 2 leg (may not be all)",
+      "found": "pocket list",
+      "via": "product text",
+      "shop": "eventyrsport.dk",
+      "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+      "date": "2026-12-25"
+     }
+    ]
+   },
+   "terms": [
+    {
+     "key": "returnWindow",
+     "value": "365 days",
+     "found": "365 dages retur",
+     "via": "page text",
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25"
+    },
+    {
+     "key": "returnCost",
+     "value": 0,
+     "found": "gratis retur",
+     "via": "page text",
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25"
+    },
+    {
+     "key": "delivery",
+     "value": 0,
+     "found": "Fri fragt",
+     "via": "page text",
+     "shop": "eventyrsport.dk",
+     "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
+     "date": "2026-12-25"
+    }
+   ]
+  }
+ ]
+}

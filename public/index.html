@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Product Studio · swap a pair of trousers</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <p class="brand">Product Studio</p>
+    <nav aria-label="Actions">
+      <button type="button" id="add-open" class="primary">Add product</button>
+      <button type="button" id="export">Export</button>
+      <label class="button" for="import-file">Import<input type="file" id="import-file" accept="application/json,.json"></label>
+    </nav>
+  </header>
+  <main id="main" tabindex="-1">
+    <h1>What does swapping cost, and what do you get?</h1>
+    <p class="status" id="status" role="status"></p>
+
+    <section class="yours" aria-labelledby="yours-title">
+      <div>
+        <h2 id="yours-title">The pair you have</h2>
+        <p class="quiet">Stays in this browser. Never sent to the server or a shop.</p>
+      </div>
+      <form id="owned-form">
+        <label>Name <input name="name" autocomplete="off" placeholder="e.g. old hiking trousers"></label>
+        <label>Refund you expect, DKK <input name="refund" type="number" min="0" step="1" inputmode="numeric"></label>
+        <label>Cost to send it back, DKK <input name="returnCost" type="number" min="0" step="1" inputmode="numeric"></label>
+        <label>Your size <input name="size" list="sizes" autocomplete="off" placeholder="any"></label>
+        <datalist id="sizes"></datalist>
+      </form>
+    </section>
+
+    <div id="matches"></div>
+
+    <section id="empty" hidden aria-labelledby="empty-title">
+      <h2 id="empty-title">Nothing to compare yet</h2>
+      <p>Add a product from its page address, or look at a finished comparison of outdoor trousers.</p>
+      <p><button type="button" id="load-example">Open the trousers example</button></p>
+    </section>
+
+    <section id="cost" aria-labelledby="cost-title" hidden>
+      <h2 id="cost-title">Swap cost</h2>
+      <p class="quiet">New pair + delivery + sending the old one back − your refund. Cheapest shop for your size first.</p>
+      <ol id="ledger" class="ledger"></ol>
+    </section>
+
+    <section id="facts" aria-labelledby="facts-title" hidden>
+      <div class="section-head">
+        <h2 id="facts-title">What you get</h2>
+        <label class="check"><input type="checkbox" id="only-diff"> Only rows that differ</label>
+      </div>
+      <div id="compare"></div>
+    </section>
+
+    <p class="foot quiet">Facts are what the source said on the date shown. Check size, price and terms at the shop before buying. No shop pays for a place here.</p>
+  </main>
+
+  <dialog id="add" aria-labelledby="add-title">
+    <form method="dialog" class="close"><button aria-label="Close">Close</button></form>
+    <h2 id="add-title">Add a product</h2>
+    <form id="url-form">
+      <label>Product page address <input name="url" type="url" required placeholder="https://…"></label>
+      <button class="primary">Fetch facts</button>
+    </form>
+    <p class="quiet">The local server reads that one page. Some shops refuse; then paste the text.</p>
+    <details id="paste">
+      <summary>Paste text instead</summary>
+      <form id="text-form">
+        <label>Product name <input name="name" required></label>
+        <label>Brand <input name="brand"></label>
+        <label>Shop <input name="shop"></label>
+        <label>Page address (optional) <input name="url" type="url"></label>
+        <label>Text from the product page <textarea name="text" rows="7" required></textarea></label>
+        <button class="primary">Read pasted text</button>
+      </form>
+    </details>
+    <p class="error" id="add-error" role="alert"></p>
+  </dialog>
+
+  <dialog id="edit" aria-labelledby="edit-title">
+    <form method="dialog" class="close"><button aria-label="Close">Close</button></form>
+    <h2 id="edit-title"></h2>
+    <ul id="edit-sources" class="sources"></ul>
+    <form id="edit-form">
+      <label><span id="edit-label">Your value</span> <input name="value" required autocomplete="off"></label>
+      <label id="edit-url">Where you read it (address, optional) <input name="url" type="url"></label>
+      <button class="primary">Save</button>
+    </form>
+    <form id="terms-form">
+      <label>Or read it from the shop's returns page <input name="url" type="url" required placeholder="https://…"></label>
+      <button>Fetch terms</button>
+    </form>
+    <p class="error" id="edit-error" role="alert"></p>
+  </dialog>
+
+  <dialog id="export-dialog" aria-labelledby="export-title">
+    <form method="dialog" class="close"><button aria-label="Close">Close</button></form>
+    <h2 id="export-title">Export the comparison</h2>
+    <label class="check"><input type="checkbox" id="include-owned"> Include the pair I have (name, refund, facts)</label>
+    <p><button type="button" id="export-save" class="primary">Save file</button></p>
+  </dialog>
+</body>
+</html>
