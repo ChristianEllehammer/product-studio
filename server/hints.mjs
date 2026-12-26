@@ -152,10 +152,11 @@ export function termHints(text, source) {
       const choices = key === 'returnWindow' ? windowChoices(shown) : whole && !joined ? feeChoices(key, sentence) : [];
       found.push({ shown, choices, next: after && (whole ? after : quote(after, 0)) });
     }
-    // Sentences with something to press come first, so others cannot push a fee out. Those shown
-    // by page order are all still shown.
+    // Sentences with something to press are kept too, so others cannot push a fee out. All are
+    // listed in page order: what stands first may be the condition on what follows.
     const pressable = first(found.filter((f) => f.choices.some((c) => c.value !== null)));
-    for (const { shown, choices, next } of new Set([...pressable, ...first(found)])) {
+    const keep = new Set([...pressable, ...first(found)]);
+    for (const { shown, choices, next } of found.filter((f) => keep.has(f))) {
       for (const c of choices.length ? choices : [{ value: null }]) out.push(hint(key, shown, c.value, source, { ...(c.over ? { over: c.over } : {}), ...(next ? { next } : {}) }));
     }
   }

@@ -385,6 +385,7 @@ console.log('merge flows passed');
   await paste(a, 'Sale Pant', '500 kr. Før 700 kr.', { shop: 'Outlet' });
   await b.locator('#import-file').setInputFiles(await save(a, 'before.json'));
   await b.locator('#ledger li').first().waitFor();
+  assert.doesNotMatch(await status(b), /newest counts/, 'no price of yours yet');
   await b.getByRole('button', { name: /^Type the price/ }).click();
   await b.locator('#edit-form [name=value]').fill('650');
   await b.locator('#edit-form [name=currency]').selectOption('DKK');
@@ -393,8 +394,49 @@ console.log('merge flows passed');
   await b.locator('#import-file').setInputFiles(await save(a, 'after.json'));
   await b.waitForFunction(() => /^500 kr/.test(document.querySelector('#ledger .sum dd')?.textContent ?? '') || /500 kr/.test(document.querySelector('#ledger')?.textContent ?? ''));
   assert.match(await status(b), /Of your prices for a listing, the newest counts/);
+  const c = await open({});
+  await c.locator('#import-file').setInputFiles(join(work, 'after.json'));
+  await c.locator('#ledger li').first().waitFor();
+  assert.doesNotMatch(await status(c), /newest counts/, 'one price of yours: there is nothing to choose between');
   await a.context().close();
   await b.context().close();
+  await c.context().close();
+}
+
+// ---- a condition stays in view, before and after the fee beside it is pressed ----
+{
+  const F1 = 'Fragtfri levering over 499 kr.', F2 = 'Fragtfri levering til butik.', F3 = 'Fragtfri ombytning og levering 0 kr.';
+  const members = 'Levering koster 49 kr. for ikke-medlemmer.';
+  const look = async (p) => {
+    const cell = p.locator('#compare .term', { has: p.getByRole('button', { name: /Delivery cost at Outlet/ }) });
+    const quotes = (where) => where.locator('.hint q:first-of-type').allTextContents();
+    return [await quotes(p.locator('#ledger > li')), await quotes(cell)];
+  };
+  for (const [text, button, before, after] of [
+    [`${F1}\n${F2}\n${F3}\nFragt 39 kr.`, '39 DKK', [['Fragt 39 kr.', F1, F2], [F1]], [[F1, F2, F3], [F1]]],
+    [`${F1}\nFragt 39 kr.`, '39 DKK', [['Fragt 39 kr.', F1], [F1]], [[F1], [F1]]],
+    [`${members}\nFri fragt.`, 'free', [['Fri fragt.', members], [members]], [[members], [members]]],
+    ['Fragt 39 kr.', '39 DKK', [['Fragt 39 kr.'], ['Fragt 39 kr.']], [[], []]],
+  ]) {
+    const p = await open({});
+    await paste(p, 'Fee Pant', `1000 kr.\n${text}`, { shop: 'Outlet' });
+    await p.getByRole('button', { name: /^Confirm 1,000 DKK as the price/ }).click();
+    assert.deepEqual(await look(p), before, text);
+    await p.locator('#ledger').getByRole('button', { name: new RegExp(`^Confirm ${button} as delivery`) }).click();
+    assert.deepEqual(await look(p), after, text);
+    await p.context().close();
+  }
+  // A typed figure replaces no sentence: three are shown, the rest one press away.
+  const p = await open({});
+  await paste(p, 'Fee Pant', `1000 kr.\n${F1}\n${F2}\n${F3}\nFragt 39 kr.`, { shop: 'Outlet' });
+  await p.getByRole('button', { name: /^Confirm 1,000 DKK as the price/ }).click();
+  await p.locator('#compare').getByRole('button', { name: /^Check or correct Delivery cost at Outlet/ }).click();
+  await p.locator('#edit-form [name=value]').fill('29');
+  await p.locator('#edit').getByRole('button', { name: 'Save' }).click();
+  assert.deepEqual((await look(p)).map((q) => q.length), [3, 3]);
+  await p.locator('#ledger').getByRole('button', { name: /^Check or correct delivery at Outlet/ }).press('Enter');
+  assert.match(await p.locator('#edit-sources').textContent(), /Fragt 39 kr\./);
+  await p.context().close();
 }
 
 // ---- a refused page leads to paste; confirming keeps your place; the filter is in the address ----
