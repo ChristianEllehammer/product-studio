@@ -259,6 +259,7 @@ function openEdit(id, key, label, lid) {
   input.required = Boolean(p);
   $('#edit-label').textContent = key === 'price' ? 'Your price' : money ? 'Your figure, DKK' : p ? 'Your value' : 'Value (empty to clear)';
   $('#edit-over').hidden = !p || key !== 'delivery';
+  overError('');
   $('#edit-currency').hidden = key !== 'price';
   $('#edit-form').elements.currency.required = key === 'price';
   $('#edit-url').hidden = !p || key === 'price';
@@ -285,15 +286,23 @@ function listSources() {
     ...waiting.map((x) => h('li', {}, h('span', { class: 'check-mark' }, 'check '), quoted(x.sentence, x.next), ' ', sourceLine(x), confirmButton(p, x, editing.label, listSources))));
 }
 
+// Said beside the limit field, which takes the cursor.
+function overError(message) {
+  const input = $('#edit-form').elements.over;
+  $('#edit-over-error').textContent = message;
+  input.setAttribute('aria-invalid', Boolean(message));
+  if (message) input.focus();
+}
+$('#edit-form').elements.over.addEventListener('input', () => overError(''));
+
 $('#edit-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const { id, key, lid, shop } = editing;
   const value = event.target.elements.value.value.trim();
   const over = key === 'delivery' ? event.target.elements.over.value.trim() : '';
-  if (id && over && Number(value) !== 0) {
-    $('#edit-error').textContent = 'A limit goes with free delivery. Enter 0 as your figure, or clear the limit.';
-    return;
-  }
+  // "Free" may hold only above a limit, so 0 needs an answer: 0 there means at any price.
+  if (id && key === 'delivery' && Number(value) === 0 && !over) return overError('Fill in the limit: 0 if delivery is always free.');
+  if (id && Number(over) > 0 && Number(value) !== 0) return overError('A limit goes with free delivery. Enter 0 as your figure, or clear the limit.');
   if (!id) {
     if (value) owned.facts[key] = value.slice(0, 200); else delete owned.facts[key];
   } else {

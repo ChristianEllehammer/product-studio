@@ -333,15 +333,41 @@ console.log('merge flows passed');
   await open();
   assert.equal(await p.locator('#edit-form [name=value]').inputValue() + await p.locator('#edit-form [name=over]').inputValue(), '', 'nothing is filled in from the sentence');
   await save('39', '800');
-  assert.match(await p.locator('#edit-error').textContent(), /limit goes with free delivery/);
+  assert.match(await p.locator('#edit-over-error').textContent(), /limit goes with free delivery/);
   assert.ok(await p.locator('#edit').evaluate((d) => d.open), 'nothing was saved');
-  await save('0', '');
-  for (const where of [row, p.locator('#compare')]) assert.match(await where.textContent(), /Kundeservice Fri fragt over 800 kr\./, 'typing does not hide the sentence');
-  await open();
-  await save('0', '800');
+  await p.keyboard.press('Escape');
+  // By keyboard: 0 alone is refused at the limit field, which takes the focus.
+  const active = () => p.evaluate(() => document.activeElement.name);
+  const opener = p.locator('#compare').getByRole('button', { name: /Delivery cost at madeup\.example\.com for Two size pant/ });
+  await opener.focus();
+  await p.keyboard.press('Enter');
+  await p.keyboard.type('0');
+  await p.keyboard.press('Enter');
+  assert.match(await p.locator('#edit-over-error').textContent(), /Fill in the limit/);
+  assert.equal(await active(), 'over');
+  assert.ok(await p.locator('#edit').evaluate((d) => d.open), 'still open');
+  assert.match(await row.locator('.total').textContent(), /before delivery \(to confirm\)/, 'nothing was saved');
+  await p.keyboard.type('800');
+  assert.equal(await p.locator('#edit-over-error').textContent(), '', 'the message goes when you answer');
+  await p.keyboard.press('Enter');
+  await p.waitForFunction(() => !document.querySelector('#edit').open);
   assert.match(await row.locator('.total').textContent(), /199 kr all in/, 'above the limit delivery counts');
+  for (const where of [row, p.locator('#compare')]) assert.match(await where.textContent(), /Kundeservice Fri fragt over 800 kr\./, 'typing does not hide the sentence');
   await p.locator('#owned-form [name=size]').fill('52');
   assert.match(await row.locator('.total').textContent(), /before delivery/, 'below it delivery is unknown');
+  // 0 in the limit field says free at any price.
+  await open();
+  await save('0', '0');
+  for (const size of ['52', '50']) {
+    await p.locator('#owned-form [name=size]').fill(size);
+    assert.match(await row.locator('.total').textContent(), /all in/, size);
+  }
+  // Other figures need no limit, with the field empty or 0.
+  for (const over of ['', '0']) {
+    await open();
+    await save('39', over);
+    assert.match(await row.locator('.total').textContent(), /all in/);
+  }
   await p.locator('#compare').getByRole('button', { name: /Cost to return at madeup/ }).click();
   assert.ok(await p.locator('#edit-over').isHidden(), 'only delivery has a limit');
   await p.context().close();
