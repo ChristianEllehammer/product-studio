@@ -134,7 +134,12 @@ function autoMerge(state, listing, date) {
 }
 
 export function addListing(state, incoming, date) {
-  if (state.listings.some((l) => content(l) === content({ ...incoming, lid: null, group: null }))) return `${incoming.name} is already here.`;
+  // Data saved before a paste kept its shop name has none, so it is compared without one.
+  const known = state.listings.find((l) => content(l) === content({ ...incoming, shop: l.shop === null ? null : incoming.shop, lid: null, group: null }));
+  if (known) {
+    known.shop ??= incoming.shop;
+    return `${incoming.name} is already here.`;
+  }
   // The same page read again replaces what it said. Your entries and merges are not part of it.
   const at = state.listings.findIndex((l) => samePage(l, incoming));
   if (at >= 0) {
@@ -267,12 +272,24 @@ export function allOffers(p) {
 export function shopOffers(p, size = '') {
   const variants = new Map(p.variants.map((v) => [v.key, v]));
   const lines = new Map();
+  const fits = (offer) => {
+    const own = variants.get(offer.variant)?.size;
+    return !size || !own || own.toLowerCase() === size.trim().toLowerCase();
+  };
+  // A price you give says nothing about stock: that stays what the page says for your size.
+  const pageStock = (lid) => {
+    const page = p.offers.filter((o) => o.lid === lid && fits(o));
+    return {
+      availability: ['in stock', null].find((a) => page.some((o) => o.availability === a)) ?? (page.length ? 'out of stock' : null),
+      size: page.map((o) => variants.get(o.variant)?.size).find(Boolean) ?? null,
+    };
+  };
   for (const offer of allOffers(p)) {
     const variant = variants.get(offer.variant);
-    if (size && variant?.size && variant.size.toLowerCase() !== size.trim().toLowerCase()) continue;
+    if (!fits(offer)) continue;
     const group = `${offer.lid}\n${offer.shop}\n${offer.currency}`;
     if (!lines.has(group)) lines.set(group, []);
-    lines.get(group).push({ ...offer, size: variant?.size ?? null, colour: variant?.colour ?? null });
+    lines.get(group).push({ ...offer, size: variant?.size ?? null, colour: variant?.colour ?? null, ...(offer.entry ? pageStock(offer.lid) : {}) });
   }
   return [...lines.values()].map((list) => {
     const inStock = list.filter((o) => o.availability !== 'out of stock');
@@ -283,13 +300,15 @@ export function shopOffers(p, size = '') {
       price: cheapest.price, max: Math.max(...use.map((o) => o.price)),
       variant: [cheapest.colour, cheapest.size && `size ${cheapest.size}`].filter(Boolean).join(', '),
       stock: inStock.length ? (inStock.some((o) => o.availability === 'in stock') ? 'in stock' : 'stock unknown') : 'out of stock',
-      sizeConfirmed: !size || list.some((o) => o.size),
+      sizeConfirmed: !size || use.some((o) => o.size),
     };
   }).sort((a, b) => (a.stock === 'out of stock') - (b.stock === 'out of stock') || a.price - b.price);
 }
 
 // What swapping costs: new price + delivery + sending the old pair back - the money you get back.
 // An unknown part is never counted as zero; the total then says which part is missing and why.
+// Missing parts, named so that "before …" reads.
+const SHORT = { returnCost: 'return cost', refund: 'refund' };
 export function replacementCost(offer, { delivery, owned, toConfirm = false }) {
   if (!offer || offer.currency !== 'DKK') return null;
   const parts = [
@@ -298,7 +317,7 @@ export function replacementCost(offer, { delivery, owned, toConfirm = false }) {
     { key: 'returnCost', label: 'Send old pair back', amount: owned?.returnCost ?? null, why: 'not entered' },
     { key: 'refund', label: 'Refund for old pair', amount: owned?.refund == null ? null : -owned.refund, why: 'not entered' },
   ];
-  return { parts, total: parts.reduce((sum, p) => sum + (p.amount ?? 0), 0), missing: parts.filter((p) => p.amount === null).map((p) => `${p.label.toLowerCase()} (${p.why})`) };
+  return { parts, total: parts.reduce((sum, p) => sum + (p.amount ?? 0), 0), missing: parts.filter((p) => p.amount === null).map((p) => `${SHORT[p.key] ?? p.label.toLowerCase()} (${p.why})`) };
 }
 
 export function cheapestSwap(p, size, owned, all = []) {

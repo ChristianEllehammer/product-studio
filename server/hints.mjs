@@ -89,7 +89,8 @@ function feeChoices(sentence) {
   const over = limit ? parseAmount(limit[1]) : null;
   if (FREE.test(sentence)) {
     if (over !== null && over > 0) choices.push({ value: 0, over });
-    else if (!/(?<!\p{L})(over|above|mindst)(?!\p{L})/iu.test(sentence)) choices.push({ value: 0 });
+    // An amount we did not read as a limit may still be one, so plain "free" is not offered.
+    else if (!amounts(sentence).length && !/(?<!\p{L})(over|above|mindst)(?!\p{L})/iu.test(sentence)) choices.push({ value: 0 });
   }
   for (const a of amounts(sentence)) if (a.value !== over && !choices.some((c) => c.value === a.value)) choices.push({ value: a.value });
   return choices.slice(0, 3);

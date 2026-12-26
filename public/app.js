@@ -23,7 +23,7 @@ function h(tag, props = {}, ...children) {
 const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 const state = read(KEY) ? cleanState(read(KEY)) : emptyState();
 let owned = cleanOwned(read(OWNED)) ?? { name: null, refund: null, returnCost: null, facts: {} };
-let onlyDiff = new URLSearchParams(location.search).has('differences');
+let onlyDiff = ['', '1', 'true'].includes(new URLSearchParams(location.search).get('differences'));
 // The products as they are now; rebuilt on every render.
 let products = views(state);
 // The order on screen. Confirming or typing a figure must not move the row you are working on, so
@@ -97,6 +97,9 @@ const termText = (key, term) => (key === 'returnWindow' ? term.value : term.valu
 // Sentences suggesting something else than the term that counts.
 const conflicting = (p, key, at, term) => openHints(p, key, at.lid).filter((x) => x.value !== null && (x.value !== term.value || (x.over ?? 0) !== (term.over ?? 0)));
 const replaced = (key, term) => term.replaces && h('span', { class: 'was' }, ` replaces ${termText(key, term.replaces)}`);
+// A figure you confirmed keeps its sentence in view: it may carry a condition.
+const confirmedFrom = (term) => term.via === 'confirmed by you' && term.found && [h('q', {}, term.found), ' '];
+
 function termCell(p, key, label) {
   return h('div', { class: 'fact' }, p.listings.map((at) => {
     const term = termOf(p, at, key);
@@ -106,7 +109,7 @@ function termCell(p, key, label) {
     const name = nameOf(p, at);
     return h('div', { class: 'term' }, h('span', { class: 'shop' }, name), ' ',
       term ? h('span', { class: 'value' }, termText(key, term)) : !shown && h('span', { class: 'unknown' }, 'unknown'),
-      term && h('span', {}, ' ', sourceLine(term, 'source'), replaced(key, term)),
+      term && h('span', {}, ' ', confirmedFrom(term), sourceLine(term, 'source'), replaced(key, term)),
       term?.entry && undoButton(term.entry, label, p),
       shown && hintBlock(p, shown, `${label} at ${name}`, term ? 'page also says' : 'check'),
       h('button', { type: 'button', class: 'mini', 'data-focus': `${p.id}:${key}:${at.lid}`, 'aria-label': `${term || waiting.length ? 'Check or correct' : 'Add'} ${label} at ${name} for ${title(p)}`, onclick: () => openEdit(p.id, key, label, at.lid) }, rest > 0 ? `${rest} more to check` : term || shown ? 'Edit' : 'Add'));
@@ -133,7 +136,7 @@ function priceList(p, offers) {
   return h('ul', { class: 'others', 'aria-label': `All prices for ${title(p)}` }, p.listings.map((l) => {
     const lines = offers.filter((o) => o.lid === l.lid);
     return h('li', {}, h('span', { class: 'shop' }, l.name), ': ',
-      lines.length ? lines.map((o) => `${kr(o.price, o.currency)}${o.max > o.price ? `–${kr(o.max, o.currency)}` : ''}${o.variant ? ` (${o.variant})` : ''}, ${o.entry ? 'your price' : o.stock}${deliveryFor(p, o, o.price) === 0 ? ', free delivery' : ''}`).join('; ') : h('span', { class: 'unknown' }, state.size && p.offers.some((o) => o.lid === l.lid) ? `size ${state.size} not listed` : 'no price yet'),
+      lines.length ? lines.map((o) => `${kr(o.price, o.currency)}${o.max > o.price ? `–${kr(o.max, o.currency)}` : ''}${o.variant ? ` (${o.variant})` : ''}, ${o.entry ? `your price${o.stock === 'out of stock' ? ', out of stock' : ''}` : o.stock}${deliveryFor(p, o, o.price) === 0 ? ', free delivery' : ''}`).join('; ') : h('span', { class: 'unknown' }, state.size && p.offers.some((o) => o.lid === l.lid) ? `size ${state.size} not listed` : 'no price yet'),
       lines.map((o) => o.entry && undoButton(o.entry, `price at ${l.name}`, p)), ' ', typeButton(p, l, lines.length > 0), priceChoices(p, l));
   }));
 }
@@ -168,7 +171,7 @@ function ledgerRow({ p, swap }) {
         offer.max > offer.price ? ` · ${kr(offer.price)}–${kr(offer.max)} by size and colour` : '',
         state.size && !offer.sizeConfirmed ? ` · size ${state.size} not confirmed` : '',
         !several(p) && [offer.entry && undoButton(offer.entry, 'price', p), typeButton(p, p.listings[0], true)]),
-      delivery && h('p', {}, `Delivery ${termText('delivery', delivery)}: `, sourceLine(delivery, 'source'), replaced('delivery', delivery), delivery.entry && undoButton(delivery.entry, 'delivery', p)),
+      delivery && h('p', {}, `Delivery ${termText('delivery', delivery)}: `, confirmedFrom(delivery), sourceLine(delivery, 'source'), replaced('delivery', delivery), delivery.entry && undoButton(delivery.entry, 'delivery', p)),
       pending && hintBlock(p, pending, `delivery at ${nameOf(p, offer)}`, delivery ? 'page also says' : 'delivery, check')),
     several(p) && h('div', { class: 'more' }, priceList(p, offers)),
     matched);
@@ -290,9 +293,22 @@ $('#edit-form').addEventListener('submit', (event) => {
 async function post(body) {
   const response = await fetch('/api/import', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw Object.assign(new Error(data.error ?? 'The import failed.'), { status: response.status });
+  if (!response.ok) throw Object.assign(new Error(data.error ?? 'The import failed.'), { status: response.status, code: data.code });
   return data;
 }
+// A page that cannot be read still has a way in: paste its text. What you have typed there is
+// never replaced, and the cursor is not moved out from under you.
+let carried = '';
+function offerPaste(address, code, errorBox) {
+  const usable = code !== 'url' && code !== 'private';
+  if (!usable) return;
+  if (!/paste/i.test(errorBox.textContent)) errorBox.textContent += ' Paste the product text instead.';
+  $('#paste').open = true;
+  const url = $('#text-form').elements.namedItem('url');
+  if (url.value === '' || url.value === carried) url.value = carried = address;
+  if (!$('#text-form').contains(document.activeElement)) $('#text-form').elements.namedItem('name').focus();
+}
+
 async function busy(form, task, errorBox) {
   const button = form.querySelector('button');
   const label = button.textContent;
@@ -301,13 +317,7 @@ async function busy(form, task, errorBox) {
   errorBox.textContent = '';
   try { await task(); } catch (error) {
     errorBox.textContent = error.message === 'Failed to fetch' ? 'The local server is not running.' : error.message;
-    // A page that cannot be read still has a way in: paste its text, with the address filled in.
-    if (form.id === 'url-form' && error.status === 422) {
-      errorBox.textContent += ' Paste the product text instead.';
-      $('#paste').open = true;
-      $('#text-form').elements.namedItem('url').value = form.elements.namedItem('url').value;
-      $('#text-form').elements.namedItem('name').focus();
-    }
+    if (form.id === 'url-form' && error.status === 422) offerPaste(form.elements.namedItem('url').value, error.code, errorBox);
   } finally { button.disabled = false; button.textContent = label; }
 }
 
@@ -318,7 +328,9 @@ $('#terms-form').addEventListener('submit', (event) => {
     const { hints } = await post({ url: form.elements.url.value, shop });
     const keys = new Set(hints.map((t) => t.key));
     // The sentences go with every listing that sells at this shop; each is confirmed where you want it.
-    for (const l of state.listings.filter((x) => [...x.offers, ...x.hints].some((o) => o.shop === shop))) l.hints.push(...structuredClone(hints));
+    // Pastes without a shop name are not one shop, so only the one you asked from gets them.
+    const at = new Set(shop === 'pasted text' ? [editing.lid] : views(state).flatMap((p) => p.listings).filter((l) => l.shop === shop).map((l) => l.lid));
+    for (const l of state.listings.filter((x) => at.has(x.lid))) l.hints.push(...structuredClone(hints));
     changed();
     listSources();
     say(`Sentences to check from ${shop}: ${TERMS.filter(([k]) => keys.has(k)).map(([, l]) => l.toLowerCase()).join(', ')}.`);
@@ -377,7 +389,9 @@ $('#resort').addEventListener('click', () => { order = []; render(); $('#cost-ti
 $('#only-diff').checked = onlyDiff;
 $('#only-diff').addEventListener('change', (e) => {
   onlyDiff = e.target.checked;
-  history.replaceState(null, '', onlyDiff ? '?differences' : location.pathname);
+  const params = new URLSearchParams(location.search);
+  if (onlyDiff) params.set('differences', '1'); else params.delete('differences');
+  history.replaceState(null, '', params.size ? `?${params}` : location.pathname);
   render();
 });
 wide.addEventListener('change', render);

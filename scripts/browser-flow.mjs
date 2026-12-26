@@ -295,12 +295,13 @@ console.log('merge flows passed');
 // ---- a refused page leads to paste; confirming keeps your place; the filter is in the address ----
 {
   const p = await seeded({});
+  await p.route('**/api/import', (route) => route.fulfill({ status: 422, json: { error: 'The shop answered 403.', code: 'status' } }));
   await p.getByRole('button', { name: 'Add product' }).click();
-  await p.getByLabel('Product page address').first().fill('https://127.0.0.1/x');
+  await p.getByLabel('Product page address').first().fill('https://no.example.com/x');
   await p.getByRole('button', { name: 'Fetch facts' }).click();
   await p.locator('#text-form [name=name]').waitFor();
   assert.match(await p.locator('#add-error').textContent(), /Paste the product text instead/);
-  assert.equal(await p.locator('#text-form [name=url]').inputValue(), 'https://127.0.0.1/x');
+  assert.equal(await p.locator('#text-form [name=url]').inputValue(), 'https://no.example.com/x');
   assert.equal(await p.locator('#add button.primary').textContent(), 'Read pasted text');
   await p.keyboard.press('Escape');
   const names = () => p.locator('#ledger h3').allTextContents();
@@ -314,9 +315,72 @@ console.log('merge flows passed');
   await p.context().close();
 }
 
+// ---- a refusal never takes over what you typed; a confirmed sentence stays in view ----
+{
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const p = await context.newPage();
+  p.on('pageerror', (e) => problems.push(e.message));
+  let answer = { error: 'The shop refused the request (status 403). Open the page yourself and paste its text instead.', code: 'refused' };
+  await p.route('**/api/import', async (route) => {
+    if (route.request().postDataJSON().text !== undefined) return route.continue();
+    await new Promise((r) => setTimeout(r, 700));
+    await route.fulfill(answer.hints ? { status: 200, json: answer } : { status: 422, json: answer });
+  });
+  await p.goto(base);
+  const field = (name) => p.locator(`#text-form [name=${name}]`);
+  const refuse = async (url, during) => {
+    await p.locator('#url-form [name=url]').fill(url);
+    await p.locator('#url-form button').click();
+    await during?.();
+    await p.waitForFunction(() => document.querySelector('#add-error').textContent);
+  };
+  const focused = () => p.evaluate(() => `${document.activeElement.form?.id}/${document.activeElement.getAttribute('name')}`);
+  await p.getByRole('button', { name: 'Add product' }).click();
+  await refuse('https://no.example.com/a');
+  assert.equal(await field('url').inputValue(), 'https://no.example.com/a');
+  assert.equal((await p.locator('#add-error').textContent()).match(/paste/gi).length, 1, 'said once');
+  await refuse('https://no.example.com/b');
+  assert.equal(await field('url').inputValue(), 'https://no.example.com/b', 'an address we filled in follows the refusal');
+  await field('url').fill('https://typed.example.com/mine');
+  await refuse('https://no.example.com/c', async () => { await field('text').click(); await p.keyboard.type('Fragt'); });
+  await p.keyboard.type(' 29 kr.');
+  assert.equal(await field('url').inputValue(), 'https://typed.example.com/mine', 'your address is kept');
+  assert.equal(await field('text').inputValue(), 'Fragt 29 kr.', 'your sentence stays where you write it');
+  assert.equal(await focused(), 'text-form/text');
+  await field('url').fill('');
+  answer = { error: 'Only https addresses are fetched.', code: 'url' };
+  await refuse('http://no.example.com/d');
+  assert.doesNotMatch(await p.locator('#add-error').textContent(), /paste/i);
+  assert.equal(await field('url').inputValue(), '', 'an address that cannot be used is not carried over');
+  const box = await p.locator('#add').boundingBox();
+  assert.ok(box.y + box.height <= 900, 'the dialog fits the window');
+  // A paste with nothing in it, then the shop's returns page.
+  await field('name').fill('Plain pant');
+  await field('shop').fill('cabin.example.com');
+  await field('text').fill('Nice trousers.');
+  await p.getByRole('button', { name: 'Read pasted text' }).click();
+  await p.waitForFunction(() => !document.querySelector('#add').open);
+  answer = { hints: [{ id: 'h1', key: 'delivery', sentence: 'Fri fragt.', value: 0, shop: 'cabin.example.com', url: 'https://cabin.example.com/returns', date: '2026-01-02' }] };
+  await p.locator('#compare').getByRole('button', { name: /^Add Delivery cost at cabin/ }).click();
+  await p.locator('#terms-form [name=url]').fill('https://cabin.example.com/returns');
+  await p.getByRole('button', { name: 'Fetch terms' }).click();
+  await p.locator('#edit-sources .confirm').click();
+  await p.keyboard.press('Escape');
+  assert.match(await p.locator('#compare').textContent(), /confirmed by you/);
+  assert.match(await p.locator('#compare').textContent(), /Fri fragt\./, 'the sentence you confirmed stays on the row');
+  for (const value of ['0', 'false']) {
+    await p.goto(`${base}/?differences=${value}`);
+    assert.equal(await p.locator('#only-diff').isChecked(), false, value);
+  }
+  await p.goto(`${base}/?keep=1`);
+  await p.locator('#only-diff').check();
+  assert.match(p.url(), /keep=1/);
+  await context.close();
+}
+
 // ---- before: the first alpha from main, given the same products by hand ----
 const alpha = join(work, 'alpha.html');
-await writeFile(alpha, execFileSync('git', ['show', 'main:index.html'], { cwd: root }));
+await writeFile(alpha, execFileSync('git', ['show', '5bb7fe6:index.html'], { cwd: root }));
 const items = example.listings.map((p) => ({ id: p.lid, name: p.name, brand: p.brand, url: p.page, price: Math.min(...p.offers.map((o) => o.price)), owned: false, selected: true, specs: Object.fromEntries([...p.hints.filter((h) => !['price', 'returnWindow', 'returnCost', 'delivery'].includes(h.key)).reverse().map((h) => [h.key, String(h.value)]), ...Object.entries(p.facts).map(([key, v]) => [key, String(v[0].value)])]) }));
 for (const width of [1440, 390]) {
   const context = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 900 } });
@@ -334,7 +398,7 @@ const data = async (name) => `data:image/png;base64,${(await readFile(join(out, 
 for (const width of [1440, 390]) {
   const sheet = await browser.newPage({ viewport: { width: width * 2 + 72, height: (width === 390 ? 844 : 900) + 100 } });
   await sheet.setContent(`<body style="margin:0;background:#777;display:flex;gap:24px;padding:24px;font:600 28px system-ui;color:#fff">
-    ${await Promise.all([['Before: alpha on main', `before-${width}.png`], ['After: feat/first-slice', `after-${width}-light.png`]].map(async ([label, name]) => `<figure style="margin:0"><figcaption style="height:52px">${label}</figcaption><img width="${width}" src="${await data(name)}"></figure>`)).then((a) => a.join(''))}</body>`);
+    ${await Promise.all([['Before: the first alpha', `before-${width}.png`], ['After', `after-${width}-light.png`]].map(async ([label, name]) => `<figure style="margin:0"><figcaption style="height:52px">${label}</figcaption><img width="${width}" src="${await data(name)}"></figure>`)).then((a) => a.join(''))}</body>`);
   await sheet.screenshot({ path: join(out, `side-by-side-${width}.png`) });
   await sheet.close();
 }
