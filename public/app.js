@@ -178,7 +178,6 @@ function ledgerRow({ p, swap }) {
         offer.max > offer.price ? ` · ${kr(offer.price)}–${kr(offer.max)} by size and colour` : '',
         state.size && !offer.sizeConfirmed ? ` · size ${state.size} not confirmed` : '',
         !several(p) && [offer.entry && undoButton(offer.entry, 'price', p), typeButton(p, p.listings[0], true)]),
-      !several(p) && p.entries.some((e) => e.id === offer.entry && e.type === 'typed') && priceChoices(p, p.listings[0]),
       delivery && h('p', {}, `Delivery ${termText('delivery', delivery)}: `, confirmedFrom(delivery), sourceLine(delivery, 'source'), replaced('delivery', delivery), delivery.entry && undoButton(delivery.entry, 'delivery', p)),
       (typed(delivery) ? own : [pending].filter(Boolean)).map((x) => hintBlock(p, x, `delivery at ${nameOf(p, offer)}`, delivery ? 'page also says' : 'delivery, check')),
       !delivery && pending?.value === null && h('button', { type: 'button', class: 'mini', 'data-focus': `${p.id}:delivery:${offer.lid}:row`, 'aria-label': `Type the delivery at ${nameOf(p, offer)} for ${title(p)}`, onclick: () => openEdit(p.id, 'delivery', 'Delivery cost', offer.lid) }, 'Type the delivery')),

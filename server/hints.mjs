@@ -10,21 +10,19 @@ const MAX = 195, MAX_NEXT = 400, PER_KEY = 3;
 // together from more than one block.
 function split(text) {
   const out = [];
-  let held = '', from = 0, to = 0, cell = 0;
+  let held = '', joined = false;
   for (const block of text.split(/\n+|\s*[|•·]\s*/)) {
-    // A table cell (¦) does not end the block, but a figure from another cell is another source.
-    const parts = block.split('¦').flatMap((piece) => { const at = ++cell; return piece.split(/(?<=[.!?])(?<!(?<!\p{L})(?:ca|str|approx|inkl|ekskl)\.)\s+(?=[\p{Lu}\d"“])/u).map((p) => ({ part: p.replace(/\s+/g, ' ').trim(), at })).filter((p) => p.part); });
-    for (const [i, { part, at }] of parts.entries()) {
-      const next = parts[i + 1]?.part;
-      if (!held && part.length < 8 && out.length && /^(nej|no|ja|yes|ikke|false|true|none)\b/i.test(part)) { out.at(-1).text += ` ${part}`; out.at(-1).next = next; out.at(-1).joined = true; continue; }
-      if (!held) from = at;
-      to = at;
+    const parts = block.split(/(?<=[.!?])(?<!(?<!\p{L})(?:ca|str|approx|inkl|ekskl)\.)\s+(?=[\p{Lu}\d"“])/u).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    for (const [i, part] of parts.entries()) {
+      const next = parts[i + 1];
+      if (!held && part.length < 8 && out.length && /^(nej|no|ja|yes|ikke|false|true|none)\b/i.test(part)) { out.at(-1).text += ` ${part}`; out.at(-1).next = next; continue; }
+      joined ||= Boolean(held) && !i;
       held = held ? `${held} ${part}` : part;
       // A short piece without a full stop is a label or a question: its answer follows.
-      if (held.length >= 25 || /[.!]$|\?\s*(?:nej|no|ja|yes)\b.{0,6}$/i.test(held)) { out.push({ text: held, next, joined: from !== to }); held = ''; }
+      if (held.length >= 25 || /[.!]$|\?\s*(?:nej|no|ja|yes)\b.{0,6}$/i.test(held)) { out.push({ text: held, next, joined }); held = ''; joined = false; }
     }
   }
-  if (held) out.push({ text: held, joined: from !== to });
+  if (held) out.push({ text: held, joined });
   return out;
 }
 export const sentences = (text) => split(text).map((s) => s.text);

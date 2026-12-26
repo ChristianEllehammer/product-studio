@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as model from '../public/lib/model.js';
-import { fromHtml, fromText } from '../server/extract.mjs';
+import { fromHtml, fromText, termsFromHtml } from '../server/extract.mjs';
 import { DAY, tick, stateWith, reload } from './helpers.mjs';
 
 const paste = (text, name, shop) => model.cleanProduct(fromText(text, { name, shop, date: DAY }));
@@ -207,7 +207,7 @@ test('a size is confirmed by the cheapest offer itself', () => {
 
 test('a label and a figure from different blocks give no button', () => {
   const page = (body) => fromHtml(`<script type="application/ld+json">{"@type":"Product","name":"Ridge"}</script><p>Alt om bukserne her.</p>${body}`, 'https://shop.example.com/p', DAY);
-  for (const l of [page('<ul><li>Levering</li></ul><p>499 kr.</p>'), page('<table><tr><td>Levering</td><td>39 kr.</td></tr></table>'), paste('Levering\n499 kr.', 'Ridge', 'Cabin')]) {
+  for (const l of [page('<ul><li>Levering</li></ul><p>499 kr.</p>'), paste('Levering\n499 kr.', 'Ridge', 'Cabin')]) {
     assert.ok(terms(l).length, 'the sentence stays');
     assert.deepEqual(terms(l).filter((h) => h.value !== null), []);
   }
@@ -217,4 +217,41 @@ test('a label and a figure from different blocks give no button', () => {
 test('a wrapper named only product is not this product’s specification', () => {
   for (const cls of ['product', 'produkt', 'col product']) assert.equal(under(cls).facts.weight, undefined, cls);
   assert.equal(under('product-specs').facts.weight?.[0].value, '400 g');
+});
+
+// Tenth round. The table rows below say what main says for them: the same sentence, and for the
+// return window the same figure. Only a row that is nothing but label and figure gets a button.
+test('a label and a figure in one table row stay one sentence, on a product page and a returns page', () => {
+  for (const [label, cell, key, value] of [
+    ['Levering til pakkeshop i hele Danmark', '39 kr.', 'delivery', null],
+    ['Fortrydelsesret og returnering af varer', '30 dage', 'returnWindow', '30 days'],
+    ['Omkostninger ved returnering af varer', '45 kr.', 'returnCost', null],
+    ['Levering', '39 kr.', 'delivery', 39],
+  ]) {
+    const table = `<table><tr><td>${label}</td><td>${cell}</td></tr></table>`;
+    const product = fromHtml(`<script type="application/ld+json">{"@type":"Product","name":"Ridge"}</script><p>Alt om bukserne her.</p>${table}`, 'https://shop.example.com/p', DAY);
+    for (const found of [terms(product, key), termsFromHtml(table, 'https://shop.example.com/returns', DAY).filter((h) => h.key === key)]) {
+      assert.deepEqual(found.map((h) => [h.sentence, h.value]), [[`${label} ${cell}`, value]], label);
+    }
+  }
+});
+
+test('the newest price counts, typed or confirmed, and undo goes back', () => {
+  const state = stateWith(paste('500 kr. Før 700 kr.', 'Ridge', 'Cabin'));
+  const price = (s = state) => model.shopOffers(model.views(s)[0])[0].price;
+  const [p] = model.views(state);
+  model.enter(state, p.id, { type: 'typed', key: 'price', shop: 'Cabin', value: 650, currency: 'DKK', date: DAY }, tick());
+  const used = model.confirm(state, p.id, p.hints.find((h) => h.key === 'price' && h.value === 500), DAY, tick(), 'DKK');
+  assert.equal(price(), 500);
+  assert.equal(price(reload(state)), 500);
+  // A file's order does not matter, and its older figure does not take over.
+  const file = model.exportComparison(state);
+  const fresh = model.emptyState();
+  model.importComparison(fresh, { ...file, entries: [...file.entries].reverse() }, DAY);
+  assert.equal(price(fresh), 500);
+  model.enter(fresh, model.views(fresh)[0].id, { type: 'typed', key: 'price', shop: 'Cabin', value: 600, currency: 'DKK', date: DAY }, tick());
+  model.importComparison(fresh, file, DAY);
+  assert.equal(price(fresh), 600);
+  model.withdraw(state, used, tick());
+  assert.equal(price(), 650);
 });

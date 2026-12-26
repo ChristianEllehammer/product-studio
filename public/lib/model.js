@@ -259,11 +259,11 @@ export function deliveryFor(p, at, price) {
 
 export const sizesOf = (p) => [...new Set(p.variants.map((v) => v.size).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'da', { numeric: true }));
 
-// Each listing's page offers, except where you have given a price for that listing: your typed
-// price, else the one you confirmed. It never touches another listing's price.
+// Each listing's page offers, except where you have given a price for that listing: then your
+// newest, typed or confirmed. It never touches another listing's price.
 export function allOffers(p) {
   const mine = new Map();
-  for (const e of p.entries.filter((x) => x.key === 'price')) if (!mine.has(e.lid) || (e.type === 'typed' && mine.get(e.lid).type !== 'typed')) mine.set(e.lid, e);
+  for (const e of p.entries.filter((x) => x.key === 'price')) if (!mine.has(e.lid)) mine.set(e.lid, e);
   return [
     ...p.offers.filter((o) => !mine.has(o.lid)),
     ...[...mine.values()].map((e) => ({ lid: e.lid, shop: e.shop, url: e.url, date: e.date, variant: '', price: e.value, currency: e.currency, availability: null, entry: e.id })),
