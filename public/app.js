@@ -96,8 +96,8 @@ function factCell(p, key, label) {
 }
 
 const termText = (key, term) => (key === 'returnWindow' ? term.value : term.value === 0 ? (term.over ? `free over ${kr(term.over)}` : 'free') : kr(term.value));
-// Sentences suggesting something else than the term that counts.
-const conflicting = (p, key, at, term) => openHints(p, key, at.lid).filter((x) => x.value !== null && (x.value !== term.value || (x.over ?? 0) !== (term.over ?? 0)));
+// Sentences not saying what the term that counts says, or with nothing to press.
+const conflicting = (p, key, at, term) => openHints(p, key, at.lid).filter((x) => x.value !== term.value || (x.over ?? 0) !== (term.over ?? 0));
 // A figure you typed replaces no sentence: the page's own stay in view, as they may carry a limit.
 const typed = (term) => term?.via === 'entered by you';
 const replaced = (key, term) => term.replaces && h('span', { class: 'was' }, ` replaces ${termText(key, term.replaces)}`);
@@ -108,7 +108,7 @@ function termCell(p, key, label) {
   return h('div', { class: 'fact' }, p.listings.map((at) => {
     const term = termOf(p, at, key);
     const waiting = [...openHints(p, key, at.lid), ...sameShop(products, p, at, key)];
-    const shown = typed(term) ? openHints(p, key, at.lid) : [term ? conflicting(p, key, at, term)[0] : waiting[0]].filter(Boolean);
+    const shown = typed(term) ? openHints(p, key, at.lid).slice(0, 3) : [term ? conflicting(p, key, at, term)[0] : waiting[0]].filter(Boolean);
     const rest = waiting.length - shown.length;
     const name = nameOf(p, at);
     return h('div', { class: 'term' }, h('span', { class: 'shop' }, name), ' ',
@@ -168,6 +168,9 @@ function ledgerRow({ p, swap }) {
   // What this page says comes before a neighbour's figure, which may not hold at this price.
   const own = delivery && !typed(delivery) ? conflicting(p, 'delivery', offer, delivery) : openHints(p, 'delivery', offer.lid);
   const pending = own.find((x) => x.value !== null) ?? own[0] ?? (delivery ? undefined : sameShop(products, p, offer, 'delivery')[0]);
+  // The other sentences stay beside the suggested one, as any of them may be its condition.
+  const waiting = [...new Set([pending, ...own])].filter(Boolean);
+  const onRow = waiting.slice(0, 3), more = waiting.length - onRow.length;
   // Which page and variant the total is for.
   const which = several(p) ? ` · cheapest: ${nameOf(p, offer)}${offer.variant ? `, ${offer.variant}` : ''}` : '';
   return h('li', {}, head,
@@ -179,7 +182,8 @@ function ledgerRow({ p, swap }) {
         state.size && !offer.sizeConfirmed ? ` · size ${state.size} not confirmed` : '',
         !several(p) && [offer.entry && undoButton(offer.entry, 'price', p), typeButton(p, p.listings[0], true)]),
       delivery && h('p', {}, `Delivery ${termText('delivery', delivery)}: `, confirmedFrom(delivery), sourceLine(delivery, 'source'), replaced('delivery', delivery), delivery.entry && undoButton(delivery.entry, 'delivery', p)),
-      (typed(delivery) ? own : [pending].filter(Boolean)).map((x) => hintBlock(p, x, `delivery at ${nameOf(p, offer)}`, delivery ? 'page also says' : 'delivery, check')),
+      onRow.map((x) => hintBlock(p, x, `delivery at ${nameOf(p, offer)}`, delivery ? 'page also says' : 'delivery, check')),
+      more > 0 && h('button', { type: 'button', class: 'mini', 'data-focus': `${p.id}:delivery:${offer.lid}:row`, 'aria-label': `Check or correct delivery at ${nameOf(p, offer)} for ${title(p)}`, onclick: () => openEdit(p.id, 'delivery', 'Delivery cost', offer.lid) }, `${more} more to check`),
       !delivery && pending?.value === null && h('button', { type: 'button', class: 'mini', 'data-focus': `${p.id}:delivery:${offer.lid}:row`, 'aria-label': `Type the delivery at ${nameOf(p, offer)} for ${title(p)}`, onclick: () => openEdit(p.id, 'delivery', 'Delivery cost', offer.lid) }, 'Type the delivery')),
     several(p) && h('div', { class: 'more' }, priceList(p, offers)),
     matched);
@@ -443,7 +447,9 @@ function load(data) {
   const { pair, ask } = importPair({ owned, size: state.size }, next);
   usePair(pair);
   const about = ask || had ? 'The pair you have is unchanged.' : pair.owned || pair.size ? 'The pair you have was filled in from the file.' : '';
-  say(`Imported ${next.count} listing(s). What you typed or confirmed is kept. ${about}`.trim());
+  const priced = state.entries.filter((e) => e.key === 'price' && !e.off).map((e) => e.lid);
+  const which = new Set(priced).size < priced.length ? 'Of your prices for a listing, the newest counts.' : '';
+  say([`Imported ${next.count} listing(s). What you typed or confirmed is kept.`, which, about].filter(Boolean).join(' '));
   changed();
   if (ask) askPair(pair, ask);
 }
