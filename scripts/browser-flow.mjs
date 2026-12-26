@@ -373,6 +373,30 @@ console.log('merge flows passed');
   await p.context().close();
 }
 
+// ---- a file with a newer price: the message says which one counts ----
+{
+  const save = async (p, name) => {
+    await p.getByRole('button', { name: 'Export' }).click();
+    const [file] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Save file' }).click()]);
+    await file.saveAs(join(work, name));
+    return join(work, name);
+  };
+  const a = await open({}), b = await open({});
+  await paste(a, 'Sale Pant', '500 kr. Før 700 kr.', { shop: 'Outlet' });
+  await b.locator('#import-file').setInputFiles(await save(a, 'before.json'));
+  await b.locator('#ledger li').first().waitFor();
+  await b.getByRole('button', { name: /^Type the price/ }).click();
+  await b.locator('#edit-form [name=value]').fill('650');
+  await b.locator('#edit-form [name=currency]').selectOption('DKK');
+  await b.locator('#edit').getByRole('button', { name: 'Save' }).click();
+  await a.getByRole('button', { name: /^Confirm 500 DKK as the price/ }).click();
+  await b.locator('#import-file').setInputFiles(await save(a, 'after.json'));
+  await b.waitForFunction(() => /^500 kr/.test(document.querySelector('#ledger .sum dd')?.textContent ?? '') || /500 kr/.test(document.querySelector('#ledger')?.textContent ?? ''));
+  assert.match(await status(b), /Of your prices for a listing, the newest counts/);
+  await a.context().close();
+  await b.context().close();
+}
+
 // ---- a refused page leads to paste; confirming keeps your place; the filter is in the address ----
 {
   const p = await seeded({});

@@ -255,3 +255,24 @@ test('the newest price counts, typed or confirmed, and undo goes back', () => {
   model.withdraw(state, used, tick());
   assert.equal(price(), 650);
 });
+
+// Issue #5: what cannot be pressed, or is said again and again, must not push the fee out.
+const shownFor = (text, key = 'delivery') => fromText(text, { name: 'Ridge', date: DAY }).hints.filter((h) => h.key === key);
+
+test('a fee with a button is listed first, however many sentences without one precede it', () => {
+  const found = shownFor('Fragtfri levering over 499 kr.\nFragtfri levering til butik.\nFragtfri ombytning og levering 0 kr.\nFragt 39 kr.');
+  assert.deepEqual([found[0].sentence, found[0].value], ['Fragt 39 kr.', 39]);
+  assert.equal(found.length, 4, 'and the three shown before are all still there');
+});
+
+test('a repeated sentence counts once, whatever follows it', () => {
+  const found = shownFor('Fri fragt. Kun i dag.\nFri fragt. Kun for medlemmer.\nFri fragt. Kun i butikken.\nFragt 39 kr.');
+  assert.deepEqual(found.map((h) => [h.sentence, h.value, h.next]), [
+    ['Fri fragt.', 0, 'Kun i dag.'], ['Fri fragt.', 0, 'Kun for medlemmer.'], ['Fri fragt.', 0, 'Kun i butikken.'], ['Fragt 39 kr.', 39, undefined],
+  ]);
+});
+
+test('a sentence without a button that was shown before is still shown', () => {
+  const found = shownFor('Fri fragt for medlemmer.\nFragt 29 kr.\nFragt 39 kr.\nFragt 49 kr.');
+  assert.deepEqual(found.map((h) => h.value), [29, 39, 49, null]);
+});

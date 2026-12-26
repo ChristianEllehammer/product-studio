@@ -123,10 +123,21 @@ function windowChoices(sentence) {
   return found.slice(0, 2);
 }
 
+// The first PER_KEY different sentences of a list. Saying one again with something else after it
+// does not use up another place.
+function first(found) {
+  const times = new Map();
+  return found.filter(({ shown }) => {
+    if (!times.has(shown) && times.size === PER_KEY) return false;
+    times.set(shown, (times.get(shown) ?? 0) + 1);
+    return times.get(shown) <= PER_KEY;
+  });
+}
+
 export function termHints(text, source) {
   const list = split(text), out = [];
   for (const [key, matches] of Object.entries(TERM_TOPICS)) {
-    const seen = new Set();
+    const seen = new Set(), found = [];
     for (const { text: sentence, next, joined } of list) {
       if (!matches(sentence)) continue;
       const at = Math.max(0, sentence.search(/retur|return|fragt|levering|shipping|delivery|fortrydelse/iu));
@@ -139,8 +150,13 @@ export function termHints(text, source) {
       if (seen.has(said)) continue;
       seen.add(said);
       const choices = key === 'returnWindow' ? windowChoices(shown) : whole && !joined ? feeChoices(key, sentence) : [];
-      for (const c of choices.length ? choices : [{ value: null }]) out.push(hint(key, shown, c.value, source, { ...(c.over ? { over: c.over } : {}), ...(after ? { next: whole ? after : quote(after, 0) } : {}) }));
-      if (seen.size === PER_KEY) break;
+      found.push({ shown, choices, next: after && (whole ? after : quote(after, 0)) });
+    }
+    // Sentences with something to press come first, so others cannot push a fee out. Those shown
+    // by page order are all still shown.
+    const pressable = first(found.filter((f) => f.choices.some((c) => c.value !== null)));
+    for (const { shown, choices, next } of new Set([...pressable, ...first(found)])) {
+      for (const c of choices.length ? choices : [{ value: null }]) out.push(hint(key, shown, c.value, source, { ...(c.over ? { over: c.over } : {}), ...(next ? { next } : {}) }));
     }
   }
   return out;

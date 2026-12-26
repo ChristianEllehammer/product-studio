@@ -443,7 +443,7 @@ function load(data) {
   const { pair, ask } = importPair({ owned, size: state.size }, next);
   usePair(pair);
   const about = ask || had ? 'The pair you have is unchanged.' : pair.owned || pair.size ? 'The pair you have was filled in from the file.' : '';
-  say(`Imported ${next.count} listing(s). What you typed or confirmed is kept. ${about}`.trim());
+  say(`Imported ${next.count} listing(s). What you typed or confirmed is kept. Of your prices for a listing, the newest counts. ${about}`.trim());
   changed();
   if (ask) askPair(pair, ask);
 }
