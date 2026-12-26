@@ -76,14 +76,6 @@ test('no plain free button when the sentence has an amount that is not read as a
   assert.ok(paste('Fri fragt.', 'Ridge', 'Cabin').hints.some((h) => h.value === 0));
 });
 
-test('a paste saved without its shop is not added twice', () => {
-  const old = paste('Nice trousers.', 'Ridge', 'Cabin');
-  const state = stateWith({ ...old, shop: null });
-  model.addListing(state, old, DAY);
-  assert.equal(state.listings.length, 1);
-  assert.equal(state.listings[0].shop, 'Cabin');
-});
-
 test('a missing part is named so the sentence reads', () => {
   const offer = { price: 400, currency: 'DKK' };
   assert.deepEqual(model.replacementCost(offer, { delivery: 0, owned: null }).missing, ['return cost (not entered)', 'refund (not entered)']);
@@ -130,4 +122,78 @@ test('the words you confirmed come along with a same-shop suggestion', () => {
   const all = model.views(state);
   const [offered] = model.sameShop(all, all[1], all[1].listings[0], 'delivery');
   assert.equal(offered.next, 'Fri fragt. Gælder kun medlemmer');
+});
+
+// Eighth round, with the reviewer's sentences and steps.
+const figures = (s, key = 'delivery') => terms(paste(s, 'Ridge', 'Cabin'), key).filter((h) => h.value !== null).map((h) => [h.value, h.over ?? null]);
+
+test('a button only when the sentence is nothing but the label and the figure', () => {
+  for (const s of [
+    'Fragtfri levering over 499 kr.', 'Fragtfrit ved køb over 499 kr.', 'Fragt 39 kr ved køb over 300 kr.', 'Fragt 0 kr. ved køb over 500 kr.',
+    'Spar 50 kr på fragten.', 'Spar 50 kr. på fragt i dag.', 'Bestil for 500 kr og betal ikke fragt.', 'Levering fra 29 kr.', 'Fragt op til 49 kr.',
+    'Fragt 39 kr, gratis over 500 kr.', 'Fragt 39 kr, gratis bytte.', 'Ingen fri fragt.', 'Ikke fri levering på store varer.', 'Fri fragt for medlemmer.',
+    'Ekspreslevering 99 kr.', 'Levering til øer: tillæg 100 kr.', 'Fragt 39 kr. pr. pakke over 20 kg.', 'Gratis fragt over 2 kg.', 'Fri fragt på ordrer over 499.',
+    'Fri fragt over 500 kr, ellers 39 kr.', 'Fri fragt fra 800 kr.', 'Køb for 300 kr mere og få fri fragt.', 'Fragtrabat: 25 kr.', 'Vi betaler 39 kr. af din fragt.',
+    'Shipping from 29 kr.', 'Free shipping on orders of 800 DKK or more.', 'Free shipping for members.', 'No free delivery.', 'Delivery 39 kr if you spend less than 500 kr.',
+    'Save 50 kr. on shipping.', 'Orders under 300 kr pay 39 kr shipping.', 'Free shipping over €50.',
+  ]) assert.deepEqual(figures(s), [], s);
+  for (const [s, offered] of [
+    ['Fragt 39 kr.', [39, null]], ['Levering: 49,-', [49, null]], ['Fragt koster DKK 29.', [29, null]], ['Shipping 39 DKK', [39, null]], ['Fri fragt.', [0, null]], ['Free delivery!', [0, null]],
+    ['Fragt: gratis.', [0, null]], ['Fri fragt over 800 kr.', [0, 800]], ['Gratis levering ved køb over 1.000 kr.', [0, 1000]], ['Free shipping on orders over 500 DKK.', [0, 500]],
+  ]) assert.deepEqual(figures(s), [offered], s);
+  assert.deepEqual(figures('Gratis retur.', 'returnCost'), [[0, null]]);
+  assert.deepEqual(figures('Returfragt 39 kr.', 'returnCost'), [[39, null]]);
+  assert.deepEqual(figures('Gratis retur ved køb for 500 kr.', 'returnCost'), []);
+});
+
+test('the following sentence is shown with a fee too, and never cut', () => {
+  const [fee] = terms(paste('Fragt 39 kr. Ved køb over 300 kr. er den gratis.', 'Ridge', 'Cabin'));
+  assert.deepEqual([fee.value, fee.next], [39, 'Ved køb over 300 kr. er den gratis.']);
+  const condition = `Gælder ${'kun udvalgte varer og '.repeat(10)}kun medlemmer`;
+  const [free] = terms(paste(`Fri fragt. ${condition}`, 'Ridge', 'Cabin'));
+  assert.deepEqual([free.value, free.next], [0, condition]);
+  // Too long to keep whole: then there is nothing to press.
+  const [long] = terms(paste(`Fri fragt. ${condition.repeat(3)}`, 'Ridge', 'Cabin'));
+  assert.equal(long.value, null);
+
+  const state = stateWith(paste(`Fri fragt. ${condition}`, 'Ridge', 'Cabin'), paste('Skalbukser', 'Storm', 'Cabin'));
+  const [first] = model.views(state);
+  model.confirm(state, first.id, first.hints.find((h) => h.key === 'delivery'), DAY, tick());
+  let all = model.views(state);
+  const [offered] = model.sameShop(all, all[1], all[1].listings[0], 'delivery');
+  assert.equal(offered.next, `Fri fragt. ${condition}`);
+  model.confirm(state, all[1].id, offered, DAY, tick());
+  all = model.views(reload(state));
+  assert.equal(model.termOf(all[1], all[1].listings[0], 'delivery').next, `Fri fragt. ${condition}`);
+});
+
+test('pasting an older saved text again changes nothing that was saved', () => {
+  for (const shop of ['Cabin', 'Lodge']) {
+    const old = { ...paste('Nice trousers.', 'Ridge', 'Cabin'), shop: null };
+    const state = stateWith(old);
+    const [p] = model.views(state);
+    const at = p.listings[0];
+    for (const [key, value] of [['price', 500], ['delivery', 39]]) model.enter(state, p.id, { type: 'typed', key, lid: at.lid, shop: at.shop, value, ...(key === 'price' ? { currency: 'DKK' } : {}), date: DAY }, tick());
+    const before = structuredClone(state);
+    model.addListing(state, paste('Nice trousers.', 'Ridge', shop), DAY);
+    assert.deepEqual(state.listings[0], before.listings[0], shop);
+    assert.deepEqual(state.entries, before.entries, shop);
+    const [first] = model.views(state);
+    assert.equal(model.termOf(first, first.listings[0], 'delivery').value, 39, shop);
+  }
+});
+
+test('size and stock come from the same offer, also with a typed price', () => {
+  const state = stateWith(sized([['Black', '50', 'OutOfStock'], ['Blue', null, 'InStock']]));
+  const [p] = model.views(state);
+  model.enter(state, p.id, { type: 'typed', key: 'price', shop: 'shop.example.com', value: 380, currency: 'DKK', date: DAY }, tick());
+  const [line] = model.shopOffers(model.views(state)[0], '50');
+  assert.deepEqual([line.stock, line.sizeConfirmed], ['in stock', false]);
+  const mixed = stateWith(sized([['Black', '50', 'PreOrder'], ['Blue', null, 'InStock']]));
+  const [page] = model.shopOffers(model.views(mixed)[0], '50');
+  assert.deepEqual([page.stock, page.sizeConfirmed], ['in stock', false]);
+});
+
+test('blocks about other things are not this product’s specification', () => {
+  for (const cls of ['product__list', 'product__grid', 'product__item', 'recently-viewed', 'sidst-sete', 'you-may-also-like', 'tilbehør', 'size-guide', 'navigation']) assert.equal(under(cls).facts.weight, undefined, cls);
 });

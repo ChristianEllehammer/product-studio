@@ -55,7 +55,7 @@ function scan(html) {
 
 // Between a specification heading and its table only empty wrappers are expected.
 const WRAPPER = new Set(['div', 'section', 'span', 'br', 'hr']);
-const CARD = /\s(?:class|id|aria-label|data-[a-z-]+)\s*=\s*["'][^"']*(?:card|kort|relat|other|andre|similar|lignende|recommend|anbefal|teaser|tile|slider|carousel|swiper|review|anmeld|compar|upsell|cross[-_]?sell|bundle|suggest|recs|accessor|also[-_]?bought|cart|footer|products|produkter|(?:product|produkt)[-_]?(?:list|grid|item|row))/i;
+const CARD = /\s(?:class|id|aria-label|data-[a-z-]+)\s*=\s*["'][^"']*(?:card|kort|relat|other|andre|similar|lignende|recommend|anbefal|teaser|tile|slider|carousel|swiper|review|anmeld|compar|upsell|recently[-_]*viewed|sidst[-_]*sete|you[-_]*may[-_]*also[-_]*like|tilbehør|size[-_]*guide|navigation|cross[-_]*sell|bundle|suggest|recs|accessor|also[-_]*bought|cart|footer|products|produkter|(?:product|produkt)[-_]*(?:list|grid|item|row))/i;
 
 // Headings, and specification rows with the table they sit in: <tr> with a name cell and one value
 // cell, <dt>/<dd> pairs, and the same written with role="row". Other cell counts are not read.

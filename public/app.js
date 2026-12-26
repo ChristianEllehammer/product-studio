@@ -163,8 +163,9 @@ function ledgerRow({ p, swap }) {
     h('dt', {}, part.label), h('dd', {}, part.amount === null ? (part.why === 'to confirm' ? 'check' : '?') : part.amount < 0 ? `− ${kr(-part.amount)}` : kr(part.amount)))));
   const delivery = termOf(p, offer, 'delivery');
   // A sentence with no figure to press still shows while nothing else counts: it says what to type.
-  const sentencesLeft = delivery ? conflicting(p, 'delivery', offer, delivery) : [...openHints(p, 'delivery', offer.lid), ...sameShop(products, p, offer, 'delivery')];
-  const pending = sentencesLeft.find((x) => x.value !== null) ?? sentencesLeft[0];
+  // What this page says comes before a neighbour's figure, which may not hold at this price.
+  const own = delivery ? conflicting(p, 'delivery', offer, delivery) : openHints(p, 'delivery', offer.lid);
+  const pending = own.find((x) => x.value !== null) ?? own[0] ?? (delivery ? undefined : sameShop(products, p, offer, 'delivery')[0]);
   // Which page and variant the total is for.
   const which = several(p) ? ` · cheapest: ${nameOf(p, offer)}${offer.variant ? `, ${offer.variant}` : ''}` : '';
   return h('li', {}, head,
@@ -302,7 +303,8 @@ async function post(body) {
   return data;
 }
 // A page that cannot be read still has a way in: paste its text. What you have typed there is
-// never replaced, and the cursor is not moved out from under you.
+// never replaced, and the cursor is not moved out from under you. The address is only filled in
+// while the rest of the form is empty: otherwise one shop's text could end up under another's.
 let carried = '';
 function offerPaste(address, code, errorBox) {
   const usable = code !== 'url' && code !== 'private';
@@ -310,7 +312,8 @@ function offerPaste(address, code, errorBox) {
   if (!/paste/i.test(errorBox.textContent)) errorBox.textContent += ' Paste the product text instead.';
   $('#paste').open = true;
   const url = $('#text-form').elements.namedItem('url');
-  if (url.value === '' || url.value === carried) url.value = carried = address;
+  const empty = ['name', 'shop', 'text'].every((n) => !$('#text-form').elements.namedItem(n).value.trim());
+  if (empty && (url.value === '' || url.value === carried)) url.value = carried = address;
   if (!$('#text-form').contains(document.activeElement)) $('#text-form').elements.namedItem('name').focus();
 }
 

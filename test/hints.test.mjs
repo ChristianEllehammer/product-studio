@@ -51,7 +51,7 @@ const hintOf = (p, key) => p.hints.find((h) => h.key === key);
 const say = (state, p, hint, currency) => model.confirm(state, p.id, hint, DAY, tick(), currency);
 
 test('B: confirming records who and when, counts, survives a file, and can be taken back', () => {
-  const state = stateWith(html('<p>Fri fragt over 500 kr</p><p>Vægt: 505 g</p>', '', { weight: { value: '600 g' } }));
+  const state = stateWith(html('<p>Vægt: 505 g.</p><p>Fri fragt over 500 kr.</p>', '', { weight: { value: '600 g' } }));
   let p = only(state);
   assert.equal(model.cheapestSwap(p, '', {}).cost.missing[0], 'delivery (to confirm)');
   say(state, p, hintOf(p, 'delivery'));

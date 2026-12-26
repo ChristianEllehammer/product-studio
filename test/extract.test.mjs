@@ -68,7 +68,7 @@ test('pasted text sets nothing by itself: the price is a choice', () => {
 
 test('terms from a shop returns page are sentences to check', () => {
   const hints = termsFromHtml('<p>30 days returns.</p><p>Free returns for everyone.</p>', 'https://shop.example.com/returns', '2026-01-02');
-  assert.deepEqual(hints.map((t) => [t.key, t.value, t.url]), [['returnWindow', '30 days', 'https://shop.example.com/returns'], ['returnCost', 0, 'https://shop.example.com/returns']]);
+  assert.deepEqual(hints.map((t) => [t.key, t.value, t.url]), [['returnWindow', '30 days', 'https://shop.example.com/returns'], ['returnCost', null, 'https://shop.example.com/returns']]);
   assert.throws(() => termsFromHtml('<p>Hello</p>', 'https://shop.example.com/r', '2026-01-02'), /Nothing about/);
 });
 

@@ -134,12 +134,8 @@ function autoMerge(state, listing, date) {
 }
 
 export function addListing(state, incoming, date) {
-  // Data saved before a paste kept its shop name has none, so it is compared without one.
-  const known = state.listings.find((l) => content(l) === content({ ...incoming, shop: l.shop === null ? null : incoming.shop, lid: null, group: null }));
-  if (known) {
-    known.shop ??= incoming.shop;
-    return `${incoming.name} is already here.`;
-  }
+  const known = state.listings.find((l) => content(l) === content({ ...incoming, lid: null, group: null }));
+  if (known) return `${incoming.name} is already here.`;
   // The same page read again replaces what it said. Your entries and merges are not part of it.
   const at = state.listings.findIndex((l) => samePage(l, incoming));
   if (at >= 0) {
@@ -236,7 +232,7 @@ export function openHints(p, key, lid) {
 const heard = (term) => {
   if (term.via !== 'confirmed by you' || !term.found) return {};
   const words = term.found.startsWith('Same shop said') ? term.next : [term.found, term.next].filter(Boolean).join(' ');
-  return words ? { next: words.slice(0, 200) } : {};
+  return words ? { next: words } : {};
 };
 
 // What another page at the same shop has for a term: a suggestion here, never a fact.
@@ -286,10 +282,9 @@ export function shopOffers(p, size = '') {
   // A price you give says nothing about stock: that stays what the page says for your size.
   const pageStock = (lid) => {
     const page = p.offers.filter((o) => o.lid === lid && fits(o));
-    return {
-      availability: ['in stock', null].find((a) => page.some((o) => o.availability === a)) ?? (page.length ? 'out of stock' : null),
-      size: page.map((o) => variants.get(o.variant)?.size).find(Boolean) ?? null,
-    };
+    const availability = ['in stock', null].find((a) => page.some((o) => o.availability === a)) ?? (page.length ? 'out of stock' : null);
+    // The size is only confirmed by an offer that has the status shown.
+    return { availability, size: page.filter((o) => o.availability === availability).map((o) => variants.get(o.variant)?.size).find(Boolean) ?? null };
   };
   for (const offer of allOffers(p)) {
     const variant = variants.get(offer.variant);
@@ -307,7 +302,7 @@ export function shopOffers(p, size = '') {
       price: cheapest.price, max: Math.max(...use.map((o) => o.price)),
       variant: [cheapest.colour, cheapest.size && `size ${cheapest.size}`].filter(Boolean).join(', '),
       stock: inStock.length ? (inStock.some((o) => o.availability === 'in stock') ? 'in stock' : 'stock unknown') : 'out of stock',
-      sizeConfirmed: !size || use.some((o) => o.size),
+      sizeConfirmed: !size || use.some((o) => o.size && (o.availability === 'in stock' || !use.some((x) => x.availability === 'in stock'))),
     };
   }).sort((a, b) => (a.stock === 'out of stock') - (b.stock === 'out of stock') || a.price - b.price);
 }
@@ -373,7 +368,7 @@ export function cleanProduct(p) {
   out.hints = list(p.hints, 200).map((h) => {
     const key = knownKey(h.key), value = key && h.value !== null ? valueFor(key, h.value) : null;
     if (!key || !text(h.sentence) || (h.value !== null && value === null)) return null;
-    return { id: text(h.id, 60) ?? crypto.randomUUID(), key, sentence: text(h.sentence, 200), value, ...(text(h.next) ? { next: text(h.next, 200) } : {}), ...(amount(h.over) ? { over: h.over } : {}), ...(key === 'price' ? { currency: CURRENCIES.includes(h.currency) ? h.currency : null } : {}), ...source(h) };
+    return { id: text(h.id, 60) ?? crypto.randomUUID(), key, sentence: text(h.sentence, 200), value, ...(text(h.next) ? { next: text(h.next, 1000) } : {}), ...(amount(h.over) ? { over: h.over } : {}), ...(key === 'price' ? { currency: CURRENCIES.includes(h.currency) ? h.currency : null } : {}), ...source(h) };
   }).filter(Boolean);
   return out;
 }
@@ -382,7 +377,7 @@ function cleanEntry(e) {
   const key = knownKey(e.key), value = key ? valueFor(key, e.value) : null;
   if (value === null || !['typed', 'confirmed'].includes(e.type) || !text(e.id, 60) || !text(e.lid, 60)) return null;
   if (key === 'price' && !(CURRENCIES.includes(e.currency) && value > 0)) return null;
-  return { id: e.id.slice(0, 60), lid: e.lid.slice(0, 60), type: e.type, key, value, ...(amount(e.over) ? { over: e.over } : {}), ...(key === 'price' ? { currency: e.currency } : {}), ...source(e), sentence: text(e.sentence, 200), ...(text(e.next) ? { next: text(e.next, 200) } : {}), at: Number.isFinite(e.at) ? e.at : 0, off: Number.isFinite(e.off) ? e.off : null };
+  return { id: e.id.slice(0, 60), lid: e.lid.slice(0, 60), type: e.type, key, value, ...(amount(e.over) ? { over: e.over } : {}), ...(key === 'price' ? { currency: e.currency } : {}), ...source(e), sentence: text(e.sentence, 200), ...(text(e.next) ? { next: text(e.next, 1000) } : {}), at: Number.isFinite(e.at) ? e.at : 0, off: Number.isFinite(e.off) ? e.off : null };
 }
 
 export function cleanOwned(o) {

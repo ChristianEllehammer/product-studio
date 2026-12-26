@@ -124,7 +124,13 @@ assert.match(await nordwand.locator('.total').textContent(), /Incomplete.*delive
 // Hint one: the shop's sentence about delivery. One press, and the total is complete.
 await scrollTo(nordwand.locator('.hint').first());
 await pause(3000);
-await click(nordwand.getByRole('button', { name: /^Confirm free over 800 DKK/ }));
+// The sentence has more in it than the figure, so there is nothing to press: it is typed.
+assert.equal(await nordwand.getByRole('button', { name: /^Confirm .* as delivery/ }).count(), 0);
+await click(nordwand.getByRole('button', { name: /^Type the delivery/ }));
+await click(page.locator('#edit-form [name=value]'));
+await page.keyboard.type('0', { delay: 60 });
+await click(page.locator('#edit').getByRole('button', { name: 'Save' }));
+assert.doesNotMatch(await page.locator('#ledger').textContent(), /Same shop said/, 'a row with its own sentence is not offered a neighbour’s figure');
 assert.match(await nordwand.locator('.total').textContent(), /all in/);
 await scrollTo(nordwand);
 await pause(2500);
@@ -304,9 +310,22 @@ console.log('merge flows passed');
   assert.equal(await p.locator('#text-form [name=url]').inputValue(), 'https://no.example.com/x');
   assert.equal(await p.locator('#add button.primary').textContent(), 'Read pasted text');
   await p.keyboard.press('Escape');
+  // Two made-up pastes whose delivery can be confirmed with one press.
+  await p.unroute('**/api/import');
+  for (const [name, text] of [['Sorted pant', '400 kr. Fragt 99 kr.'], ['Later pant', '2000 kr. Fragt 1 kr.']]) {
+    await p.getByRole('button', { name: 'Add product' }).click();
+    await p.locator('#paste summary').click();
+    await p.locator('#text-form [name=name]').fill(name);
+    await p.locator('#text-form [name=url]').fill('');
+    await p.locator('#text-form [name=shop]').fill(name);
+    await p.locator('#text-form [name=text]').fill(text);
+    await p.getByRole('button', { name: 'Read pasted text' }).click();
+    await p.waitForFunction(() => !document.querySelector('#add').open);
+    await p.locator('#ledger > li', { hasText: name }).getByRole('button', { name: /as the price/ }).first().click();
+  }
   const names = () => p.locator('#ledger h3').allTextContents();
   const order = await names();
-  await p.locator('#ledger button.confirm').last().click();
+  await p.locator('#ledger').getByRole('button', { name: /^Confirm .* as delivery/ }).last().click();
   assert.deepEqual(await names(), order, 'confirming does not move rows');
   await p.locator('#only-diff').check();
   const other = await p.context().newPage();
@@ -341,6 +360,13 @@ console.log('merge flows passed');
   assert.equal((await p.locator('#add-error').textContent()).match(/paste/gi).length, 1, 'said once');
   await refuse('https://no.example.com/b');
   assert.equal(await field('url').inputValue(), 'https://no.example.com/b', 'an address we filled in follows the refusal');
+  // With text already written, the address does not move to the next shop that refuses.
+  await field('name').fill('Shop A pant');
+  await field('text').fill('500 kr. Fragt 29 kr.');
+  await refuse('https://other.example.com/b');
+  assert.equal(await field('url').inputValue(), 'https://no.example.com/b', 'the address stays with its text');
+  await field('name').fill('');
+  await field('text').fill('');
   await field('url').fill('https://typed.example.com/mine');
   await refuse('https://no.example.com/c', async () => { await field('text').click(); await p.keyboard.type('Fragt'); });
   await p.keyboard.type(' 29 kr.');

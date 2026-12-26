@@ -3,7 +3,7 @@
 // denials, conditions or comparisons: the person reading the sentence does that.
 import { NUMBER, parseAmount } from '../public/lib/numbers.js';
 
-const MAX = 195, PER_KEY = 3;
+const MAX = 195, MAX_NEXT = 400, PER_KEY = 3;
 
 // Sentences, with a lone label ("Vægt") or a lone answer ("Nej") kept beside its neighbour. Each
 // one knows what follows it in its own block, where a condition may stand.
@@ -82,31 +82,38 @@ export function amounts(sentence) {
   });
 }
 
-const FOREIGN = /€|£|\$|(?<!\p{L})(eur|sek|nok|usd|gbp)(?!\p{L})/iu;
-const FREE = /(?<!\p{L})(gratis|fri|free)(?!\p{L})/iu;
-
-// Possible figures for a fee. A foreign currency gives none. Beside "free" an amount is never a
-// fee: it is offered only as a limit we read, and otherwise the user types the figure.
-function feeChoices(sentence, whole) {
-  if (FOREIGN.test(sentence)) return [];
-  const choices = [];
-  const limit = sentence.match(new RegExp(`(?<!\\p{L})(?:over|above|mindst)\\s+(?:DKK\\s?|kr\\.?\\s?)?(${NUMBER})(?!\\d)`, 'iu'));
-  const over = limit ? parseAmount(limit[1]) : null;
-  if (FREE.test(whole)) {
-    if (over !== null && over > 0) return [{ value: 0, over }];
-    // An amount we did not read as a limit may still be one, so plain "free" is not offered either.
-    return amounts(whole).length || /(?<!\p{L})(over|above|mindst)(?!\p{L})/iu.test(whole) ? [] : [{ value: 0 }];
-  }
-  for (const a of amounts(sentence)) if (!choices.some((c) => c.value === a.value)) choices.push({ value: a.value });
-  return choices.slice(0, 3);
+// A fee gets a button only when the whole sentence is its label and its figure, in one of the forms
+// below. Anything more, in any wording, may change what the figure means, so there is nothing to
+// press: the user reads the sentence and types the figure. Do not widen this to read other words.
+const MONEY = `(?<money>(?:(?:DKK|kr\\.?)\\s?)?(?:${NUMBER})(?:\\s?(?:kr\\.?|,-|DKK))?)`;
+const FREE = '(?:gratis|fri|free)';
+const form = (body) => new RegExp(`^${body}\\s?[.!]?$`, 'iu');
+const forms = (label, limit) => [
+  form(`${label}(?:\\s?:| koster| er| is| costs)?\\s?${MONEY}`),
+  form(`(?:${FREE} ${label}|${label}\\s?: ?(?:gratis|free))`),
+  ...(limit ? [form(`${FREE} ${label}(?: ved køb| on orders)? (?:over|above) ${MONEY}`)] : []),
+];
+const FORMS = {
+  delivery: forms('(?:fragt|levering|shipping|delivery)', true),
+  returnCost: forms('(?:returfragt|returgebyr|returneringsgebyr|retur|returnering|return shipping|return fee|returns?)', false),
+};
+function feeChoices(key, sentence) {
+  const [fee, free, over] = FORMS[key];
+  if (free.test(sentence)) return [{ value: 0 }];
+  const found = fee.exec(sentence) ?? over?.exec(sentence);
+  // An amount without a currency is not an amount.
+  const [amount] = found ? amounts(found.groups.money) : [];
+  if (!amount) return [];
+  return fee.test(sentence) ? [{ value: amount.value }] : amount.value > 0 ? [{ value: 0, over: amount.value }] : [];
 }
 
 // "Free" has to stand near "return" before free returns are even suggested.
 const FREE_RETURN = /(?<!\p{L})(?:gratis|fri|free)(?!\p{L}).{0,30}retur|retur\p{L}*.{0,20}(?<!\p{L})(?:gratis|fri|free)(?!\p{L})/iu;
+const SAYS_FREE = /(?<!\p{L})(gratis|fri|free)(?!\p{L})|fragtfri/iu;
 const TERM_TOPICS = {
   returnWindow: (s) => /retur|return|fortrydelsesret/iu.test(s) && windowChoices(s).length > 0,
   returnCost: (s) => FREE_RETURN.test(s) || (/retur|return/iu.test(s) && (/gebyr|fee/iu.test(s) || amounts(s).length > 0)),
-  delivery: (s) => /(?<!retur)(?:fragt|levering)|(?<!return )(?:shipping|delivery)/iu.test(s) && (FREE.test(s) || amounts(s).length > 0),
+  delivery: (s) => /(?<!retur)(?:fragt|levering)|(?<!return )(?:shipping|delivery)/iu.test(s) && (SAYS_FREE.test(s) || amounts(s).length > 0),
 };
 function windowChoices(sentence) {
   const found = [...sentence.matchAll(/(?<!\d|\d-)(\d{1,3})[ -]?(?:dage?s?|days?)(?!\p{L})/giu)].map((m) => ({ value: `${m[1]} days` }));
@@ -122,14 +129,15 @@ export function termHints(text, source) {
       if (!matches(sentence)) continue;
       const at = Math.max(0, sentence.search(/retur|return|fragt|levering|shipping|delivery|fortrydelse/iu));
       const shown = quote(sentence, at);
-      // "Free" often has its condition in the sentence after it, so that one is shown too.
-      const after = key !== 'returnWindow' && next && FREE.test(sentence) ? quote(next, 0) : null;
+      // A condition often follows in the next sentence, so that one is shown too, and never cut: if
+      // it is too long to keep, there is nothing to press.
+      const after = key !== 'returnWindow' && next ? next : null;
+      const whole = !after || after.length <= MAX_NEXT;
       const said = `${shown}\n${after}`;
       if (seen.has(said)) continue;
       seen.add(said);
-      // A threshold in a sentence about returns usually belongs to delivery, so it is left out.
-      const choices = key === 'returnWindow' ? windowChoices(shown) : key === 'delivery' ? feeChoices(shown, sentence) : feeChoices(shown, sentence).map(({ value }) => ({ value }));
-      for (const c of choices.length ? choices : [{ value: null }]) out.push(hint(key, shown, c.value, source, { ...(c.over ? { over: c.over } : {}), ...(after ? { next: after } : {}) }));
+      const choices = key === 'returnWindow' ? windowChoices(shown) : whole ? feeChoices(key, sentence) : [];
+      for (const c of choices.length ? choices : [{ value: null }]) out.push(hint(key, shown, c.value, source, { ...(c.over ? { over: c.over } : {}), ...(after ? { next: whole ? after : quote(after, 0) } : {}) }));
       if (seen.size === PER_KEY) break;
     }
   }
