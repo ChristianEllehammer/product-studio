@@ -88,3 +88,46 @@ test('a missing part is named so the sentence reads', () => {
   const offer = { price: 400, currency: 'DKK' };
   assert.deepEqual(model.replacementCost(offer, { delivery: 0, owned: null }).missing, ['return cost (not entered)', 'refund (not entered)']);
 });
+
+// Seventh round: a condition in the next sentence, and amounts beside "free".
+const terms = (l, key = 'delivery') => l.hints.filter((h) => h.key === key);
+
+test('a free offer keeps the sentence that follows it in the same block, also once confirmed', () => {
+  const page = fromHtml('<script type="application/ld+json">{"@type":"Product","name":"Ridge"}</script><p>Fri fragt. Gælder kun medlemmer.</p><p>Gratis retur. Kun i butikken.</p>', 'https://shop.example.com/p', DAY);
+  for (const l of [page, paste('Fri fragt. Gælder kun medlemmer.\nGratis retur. Kun i butikken.', 'Ridge', 'Cabin')]) {
+    assert.deepEqual(terms(l).map((h) => [h.sentence, h.next]), [['Fri fragt.', 'Gælder kun medlemmer.']]);
+    assert.deepEqual(terms(l, 'returnCost').map((h) => [h.sentence, h.next]), [['Gratis retur.', 'Kun i butikken.']]);
+  }
+  const state = stateWith(paste('Fri fragt. Gælder kun medlemmer', 'Ridge', 'Cabin'));
+  const [p] = model.views(state);
+  model.confirm(state, p.id, p.hints.find((h) => h.key === 'delivery'), DAY, tick());
+  const after = model.views(reload(state))[0];
+  const term = model.termOf(after, after.listings[0], 'delivery');
+  assert.deepEqual([term.found, term.next], ['Fri fragt.', 'Gælder kun medlemmer']);
+  assert.deepEqual(model.openHints(after, 'delivery'), []);
+});
+
+test('a sentence in another block is not attached', () => {
+  const page = fromHtml('<script type="application/ld+json">{"@type":"Product","name":"Ridge"}</script><p>Fri fragt.</p><p>Gælder kun medlemmer</p>', 'https://shop.example.com/p', DAY);
+  assert.equal(terms(page)[0].next, undefined);
+  assert.equal(terms(paste('Fri fragt.\nGælder kun medlemmer', 'Ridge', 'Cabin'))[0].next, undefined);
+});
+
+test('an amount beside “free” is never offered as the fee', () => {
+  for (const [s, key] of [['Fri fragt fra 800 kr.', 'delivery'], ['Free shipping on orders of 800 DKK or more.', 'delivery'], ['Gratis retur ved køb for 500 kr.', 'returnCost'], ['Fri fragt over 500 kr, ellers 39 kr.', 'delivery']]) {
+    const found = terms(paste(s, 'Ridge', 'Cabin'), key);
+    assert.ok(found.length, s);
+    assert.ok(found.every((h) => h.value === null || h.value === 0), s);
+  }
+  assert.deepEqual(terms(paste('Fri fragt over 500 kr.', 'Ridge', 'Cabin')).map((h) => [h.value, h.over]), [[0, 500]]);
+  assert.deepEqual(terms(paste('Fragt 39 kr.', 'Ridge', 'Cabin')).map((h) => h.value), [39]);
+});
+
+test('the words you confirmed come along with a same-shop suggestion', () => {
+  const state = stateWith(paste('Fri fragt. Gælder kun medlemmer', 'Ridge', 'Cabin'), paste('Skalbukser', 'Storm', 'Cabin'));
+  const [first] = model.views(state);
+  model.confirm(state, first.id, first.hints.find((h) => h.key === 'delivery'), DAY, tick());
+  const all = model.views(state);
+  const [offered] = model.sameShop(all, all[1], all[1].listings[0], 'delivery');
+  assert.equal(offered.next, 'Fri fragt. Gælder kun medlemmer');
+});

@@ -55,7 +55,7 @@ const hintValue = (hint) => {
 };
 // The whole wording is in the sentence above and in the button's name; the face stays short.
 const shortened = (s) => (s.length > 26 ? `${s.slice(0, 22).trimEnd()}…”` : s);
-const hintFocus = (p, hint) => `confirm:${p.id}:${hint.key}:${hint.lid}:${hint.sentence}:${hint.value}`;
+const hintFocus = (p, hint) => `confirm:${p.id}:${hint.key}:${hint.lid}:${hint.sentence}:${hint.next ?? ''}:${hint.value}`;
 
 function choose(p, hint) {
   const id = confirm(state, p.id, hint, today(), Date.now(), hint.key === 'price' ? 'DKK' : null);
@@ -71,9 +71,11 @@ function takeBack(entryId) {
 }
 const confirmButton = (p, hint, what, root) => hint.value !== null && h('button', { type: 'button', class: 'confirm', 'data-focus': hintFocus(p, hint), 'aria-label': `Confirm ${hintValue(hint)} as ${what} for ${title(p)}`, onclick: () => { choose(p, hint); root?.(); } }, hint.key === 'price' ? `Use ${hintValue(hint)}` : `Confirm ${shortened(hintValue(hint))}`);
 const undoButton = (entryId, what, p) => h('button', { type: 'button', class: 'mini', 'data-focus': `undo:${entryId}`, 'aria-label': `Undo your ${what} for ${title(p)}`, onclick: () => takeBack(entryId) }, 'Undo');
+// The sentence, and the one that followed it where that may hold a condition.
+const quoted = (sentence, next) => sentence && [h('q', {}, sentence), next && [' ', h('q', {}, next)]];
 // A sentence from a page: shown with its source, never counted until you confirm it.
 const hintBlock = (p, hint, what, lead = 'check') => h('div', { class: 'hint' },
-  h('span', { class: 'check-mark' }, lead), ' ', h('q', {}, hint.sentence), ' ', sourceLine(hint), confirmButton(p, hint, what));
+  h('span', { class: 'check-mark' }, lead), ' ', quoted(hint.sentence, hint.next), ' ', sourceLine(hint), confirmButton(p, hint, what));
 
 function factCell(p, key, label) {
   const { best, differs, all, confirmed } = factOf(p, key);
@@ -98,7 +100,7 @@ const termText = (key, term) => (key === 'returnWindow' ? term.value : term.valu
 const conflicting = (p, key, at, term) => openHints(p, key, at.lid).filter((x) => x.value !== null && (x.value !== term.value || (x.over ?? 0) !== (term.over ?? 0)));
 const replaced = (key, term) => term.replaces && h('span', { class: 'was' }, ` replaces ${termText(key, term.replaces)}`);
 // A figure you confirmed keeps its sentence in view: it may carry a condition.
-const confirmedFrom = (term) => term.via === 'confirmed by you' && term.found && [h('q', {}, term.found), ' '];
+const confirmedFrom = (term) => term.via === 'confirmed by you' && term.found && [quoted(term.found, term.next), ' '];
 
 function termCell(p, key, label) {
   return h('div', { class: 'fact' }, p.listings.map((at) => {
@@ -160,7 +162,9 @@ function ledgerRow({ p, swap }) {
   const sum = h('dl', { class: 'sum' }, cost.parts.map((part) => h('div', { class: part.amount === null ? 'missing' : '' },
     h('dt', {}, part.label), h('dd', {}, part.amount === null ? (part.why === 'to confirm' ? 'check' : '?') : part.amount < 0 ? `− ${kr(-part.amount)}` : kr(part.amount)))));
   const delivery = termOf(p, offer, 'delivery');
-  const pending = delivery ? conflicting(p, 'delivery', offer, delivery)[0] : [...openHints(p, 'delivery', offer.lid), ...sameShop(products, p, offer, 'delivery')].find((x) => x.value !== null);
+  // A sentence with no figure to press still shows while nothing else counts: it says what to type.
+  const sentencesLeft = delivery ? conflicting(p, 'delivery', offer, delivery) : [...openHints(p, 'delivery', offer.lid), ...sameShop(products, p, offer, 'delivery')];
+  const pending = sentencesLeft.find((x) => x.value !== null) ?? sentencesLeft[0];
   // Which page and variant the total is for.
   const which = several(p) ? ` · cheapest: ${nameOf(p, offer)}${offer.variant ? `, ${offer.variant}` : ''}` : '';
   return h('li', {}, head,
@@ -172,7 +176,8 @@ function ledgerRow({ p, swap }) {
         state.size && !offer.sizeConfirmed ? ` · size ${state.size} not confirmed` : '',
         !several(p) && [offer.entry && undoButton(offer.entry, 'price', p), typeButton(p, p.listings[0], true)]),
       delivery && h('p', {}, `Delivery ${termText('delivery', delivery)}: `, confirmedFrom(delivery), sourceLine(delivery, 'source'), replaced('delivery', delivery), delivery.entry && undoButton(delivery.entry, 'delivery', p)),
-      pending && hintBlock(p, pending, `delivery at ${nameOf(p, offer)}`, delivery ? 'page also says' : 'delivery, check')),
+      pending && hintBlock(p, pending, `delivery at ${nameOf(p, offer)}`, delivery ? 'page also says' : 'delivery, check'),
+      pending?.value === null && h('button', { type: 'button', class: 'mini', 'data-focus': `${p.id}:delivery:${offer.lid}:row`, 'aria-label': `Type the delivery at ${nameOf(p, offer)} for ${title(p)}`, onclick: () => openEdit(p.id, 'delivery', 'Delivery cost', offer.lid) }, 'Type the delivery')),
     several(p) && h('div', { class: 'more' }, priceList(p, offers)),
     matched);
 }
@@ -269,10 +274,10 @@ function listSources() {
   const facts = key === 'price' ? [] : at ? p.terms.filter((t) => t.key === key && t.lid === lid) : p.facts[key] ?? [];
   const waiting = [...openHints(p, key, lid), ...(at && key !== 'price' ? sameShop(products, p, at, key) : [])];
   $('#edit-sources').replaceChildren(
-    ...mine.map((e) => h('li', {}, h('strong', {}, hintValue(e)), ' ', sourceLine({ ...e, via: e.type === 'typed' ? 'entered by you' : 'confirmed by you' }), e.sentence && h('q', {}, e.sentence),
+    ...mine.map((e) => h('li', {}, h('strong', {}, hintValue(e)), ' ', sourceLine({ ...e, via: e.type === 'typed' ? 'entered by you' : 'confirmed by you' }), quoted(e.sentence, e.next),
       h('button', { type: 'button', class: 'mini', 'aria-label': `Undo ${hintValue(e)}`, onclick: () => { takeBack(e.id); listSources(); } }, 'Undo'))),
     ...facts.map((o) => h('li', {}, h('strong', {}, String(o.value)), ' ', sourceLine(o))),
-    ...waiting.map((x) => h('li', {}, h('span', { class: 'check-mark' }, 'check '), h('q', {}, x.sentence), ' ', sourceLine(x), confirmButton(p, x, editing.label, listSources))));
+    ...waiting.map((x) => h('li', {}, h('span', { class: 'check-mark' }, 'check '), quoted(x.sentence, x.next), ' ', sourceLine(x), confirmButton(p, x, editing.label, listSources))));
 }
 
 $('#edit-form').addEventListener('submit', (event) => {

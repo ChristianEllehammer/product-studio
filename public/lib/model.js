@@ -68,7 +68,7 @@ const canon = (v) => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && 
 const union = (lists, key = canon) => [...new Map(lists.flat().map((x) => [key(x), x])).values()];
 // A price or a shop term belongs to the one listing it was read on; a fact belongs to the product.
 const ofListing = (key) => key === 'price' || TERM_KEYS.has(key);
-const hintWords = (h) => canon([h.key, ofListing(h.key) ? h.lid : null, h.shop, h.sentence, h.value, h.over ?? null, h.currency ?? null]);
+const hintWords = (h) => canon([h.key, ofListing(h.key) ? h.lid : null, h.shop, h.sentence, h.next ?? null, h.value, h.over ?? null, h.currency ?? null]);
 const FACT_KEYS = new Set(FACTS.map(([k]) => k));
 const PARTS = new Set(['material', 'pockets']);
 
@@ -189,7 +189,7 @@ export function enter(state, productId, entry, at) {
 }
 // Confirming copies the sentence into your own layer, so it stays when the page changes.
 export function confirm(state, productId, hint, date, at, currency = null) {
-  return enter(state, productId, { type: 'confirmed', lid: hint.lid, key: hint.key, shop: hint.shop, value: hint.value, over: hint.over, currency: hint.currency ?? currency, sentence: hint.sentence, url: hint.url, date }, at);
+  return enter(state, productId, { type: 'confirmed', lid: hint.lid, key: hint.key, shop: hint.shop, value: hint.value, over: hint.over, currency: hint.currency ?? currency, sentence: hint.sentence, next: hint.next, url: hint.url, date }, at);
 }
 export function withdraw(state, entryId, at) {
   const entry = state.entries.find((e) => e.id === entryId);
@@ -198,7 +198,7 @@ export function withdraw(state, entryId, at) {
 
 // ---------- what a product says ----------
 
-const fromEntry = (e) => ({ value: e.value, ...(e.over ? { over: e.over } : {}), shop: e.shop, url: e.url, date: e.date, via: e.type === 'typed' ? 'entered by you' : 'confirmed by you', found: e.sentence, entry: e.id, lid: e.lid });
+const fromEntry = (e) => ({ value: e.value, ...(e.over ? { over: e.over } : {}), shop: e.shop, url: e.url, date: e.date, via: e.type === 'typed' ? 'entered by you' : 'confirmed by you', found: e.sentence, ...(e.next ? { next: e.next } : {}), entry: e.id, lid: e.lid });
 
 // Your value wins, then what you confirmed, then the page. Sentences you have not confirmed are
 // never here. Confirmed values from different shops stay side by side.
@@ -224,13 +224,20 @@ export function termOf(p, at, key) {
   return { ...best, ...(older ? { replaces: older } : {}) };
 }
 
-const takenBy = (p) => new Set(p.entries.map((e) => canon([e.key, ofListing(e.key) ? e.lid : null, e.sentence, e.value])));
-const untaken = (p, hints) => { const taken = takenBy(p); return hints.filter((h) => !taken.has(canon([h.key, ofListing(h.key) ? h.lid : null, h.sentence, h.value]))); };
+const takenBy = (p) => new Set(p.entries.map((e) => canon([e.key, ofListing(e.key) ? e.lid : null, e.sentence, e.next ?? null, e.value])));
+const untaken = (p, hints) => { const taken = takenBy(p); return hints.filter((h) => !taken.has(canon([h.key, ofListing(h.key) ? h.lid : null, h.sentence, h.next ?? null, h.value]))); };
 
 // Sentences still waiting for your decision, on one listing or on all of them.
 export function openHints(p, key, lid) {
   return untaken(p, p.hints.filter((h) => h.key === key && (!lid || h.lid === lid)));
 }
+
+// The words you confirmed travel with a suggestion, so their condition is not lost on the way.
+const heard = (term) => {
+  if (term.via !== 'confirmed by you' || !term.found) return {};
+  const words = term.found.startsWith('Same shop said') ? term.next : [term.found, term.next].filter(Boolean).join(' ');
+  return words ? { next: words.slice(0, 200) } : {};
+};
 
 // What another page at the same shop has for a term: a suggestion here, never a fact.
 export function sameShop(all, p, at, key) {
@@ -242,7 +249,7 @@ export function sameShop(all, p, at, key) {
       if (listing.lid === at.lid || listing.shop !== at.shop) continue;
       const term = termOf(other, listing, key);
       const source = other.id === p.id ? listing.name : [other.brand, other.name].filter(Boolean).join(' ');
-      if (term) out.set(canon([term.value, term.over ?? null]), { key, lid: at.lid, shop: at.shop, value: term.value, ...(term.over ? { over: term.over } : {}), url: term.url, date: term.date, sentence: `Same shop said this for ${source}`.slice(0, 195) });
+      if (term) out.set(canon([term.value, term.over ?? null]), { key, lid: at.lid, shop: at.shop, value: term.value, ...(term.over ? { over: term.over } : {}), ...heard(term), url: term.url, date: term.date, sentence: `Same shop said this for ${source}`.slice(0, 195) });
     }
   }
   return untaken(p, [...out.values()]);
@@ -366,7 +373,7 @@ export function cleanProduct(p) {
   out.hints = list(p.hints, 200).map((h) => {
     const key = knownKey(h.key), value = key && h.value !== null ? valueFor(key, h.value) : null;
     if (!key || !text(h.sentence) || (h.value !== null && value === null)) return null;
-    return { id: text(h.id, 60) ?? crypto.randomUUID(), key, sentence: text(h.sentence, 200), value, ...(amount(h.over) ? { over: h.over } : {}), ...(key === 'price' ? { currency: CURRENCIES.includes(h.currency) ? h.currency : null } : {}), ...source(h) };
+    return { id: text(h.id, 60) ?? crypto.randomUUID(), key, sentence: text(h.sentence, 200), value, ...(text(h.next) ? { next: text(h.next, 200) } : {}), ...(amount(h.over) ? { over: h.over } : {}), ...(key === 'price' ? { currency: CURRENCIES.includes(h.currency) ? h.currency : null } : {}), ...source(h) };
   }).filter(Boolean);
   return out;
 }
@@ -375,7 +382,7 @@ function cleanEntry(e) {
   const key = knownKey(e.key), value = key ? valueFor(key, e.value) : null;
   if (value === null || !['typed', 'confirmed'].includes(e.type) || !text(e.id, 60) || !text(e.lid, 60)) return null;
   if (key === 'price' && !(CURRENCIES.includes(e.currency) && value > 0)) return null;
-  return { id: e.id.slice(0, 60), lid: e.lid.slice(0, 60), type: e.type, key, value, ...(amount(e.over) ? { over: e.over } : {}), ...(key === 'price' ? { currency: e.currency } : {}), ...source(e), sentence: text(e.sentence, 200), at: Number.isFinite(e.at) ? e.at : 0, off: Number.isFinite(e.off) ? e.off : null };
+  return { id: e.id.slice(0, 60), lid: e.lid.slice(0, 60), type: e.type, key, value, ...(amount(e.over) ? { over: e.over } : {}), ...(key === 'price' ? { currency: e.currency } : {}), ...source(e), sentence: text(e.sentence, 200), ...(text(e.next) ? { next: text(e.next, 200) } : {}), at: Number.isFinite(e.at) ? e.at : 0, off: Number.isFinite(e.off) ? e.off : null };
 }
 
 export function cleanOwned(o) {

@@ -5,21 +5,25 @@ import { NUMBER, parseAmount } from '../public/lib/numbers.js';
 
 const MAX = 195, PER_KEY = 3;
 
-// Sentences, with a lone label ("Vægt") or a lone answer ("Nej") kept beside its neighbour.
-export function sentences(text) {
+// Sentences, with a lone label ("Vægt") or a lone answer ("Nej") kept beside its neighbour. Each
+// one knows what follows it in its own block, where a condition may stand.
+function split(text) {
   const out = [];
   let held = '';
-  for (const raw of text.split(/(?<=[.!?])(?<!(?<!\p{L})(?:ca|str|approx|inkl|ekskl)\.)\s+(?=[\p{Lu}\d"“])|\n+|\s*[|•·]\s*/u)) {
-    const part = raw.replace(/\s+/g, ' ').trim();
-    if (!part) continue;
-    if (!held && part.length < 8 && out.length && /^(nej|no|ja|yes|ikke|false|true|none)\b/i.test(part)) { out[out.length - 1] += ` ${part}`; continue; }
-    held = held ? `${held} ${part}` : part;
-    // A short piece without a full stop is a label or a question: its answer follows.
-    if (held.length >= 25 || /[.!]$|\?\s*(?:nej|no|ja|yes)\b.{0,6}$/i.test(held)) { out.push(held); held = ''; }
+  for (const block of text.split(/\n+|\s*[|•·]\s*/)) {
+    const parts = block.split(/(?<=[.!?])(?<!(?<!\p{L})(?:ca|str|approx|inkl|ekskl)\.)\s+(?=[\p{Lu}\d"“])/u).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    for (const [i, part] of parts.entries()) {
+      const next = parts[i + 1];
+      if (!held && part.length < 8 && out.length && /^(nej|no|ja|yes|ikke|false|true|none)\b/i.test(part)) { out.at(-1).text += ` ${part}`; out.at(-1).next = next; continue; }
+      held = held ? `${held} ${part}` : part;
+      // A short piece without a full stop is a label or a question: its answer follows.
+      if (held.length >= 25 || /[.!]$|\?\s*(?:nej|no|ja|yes)\b.{0,6}$/i.test(held)) { out.push({ text: held, next }); held = ''; }
+    }
   }
-  if (held) out.push(held);
+  if (held) out.push({ text: held });
   return out;
 }
+export const sentences = (text) => split(text).map((s) => s.text);
 
 // The sentence, or the part of a long one around what matched. Always under 200 characters.
 function quote(sentence, at) {
@@ -81,18 +85,19 @@ export function amounts(sentence) {
 const FOREIGN = /€|£|\$|(?<!\p{L})(eur|sek|nok|usd|gbp)(?!\p{L})/iu;
 const FREE = /(?<!\p{L})(gratis|fri|free)(?!\p{L})/iu;
 
-// Possible figures for a fee. A foreign currency or a threshold we cannot read gives none.
-function feeChoices(sentence) {
+// Possible figures for a fee. A foreign currency gives none. Beside "free" an amount is never a
+// fee: it is offered only as a limit we read, and otherwise the user types the figure.
+function feeChoices(sentence, whole) {
   if (FOREIGN.test(sentence)) return [];
   const choices = [];
   const limit = sentence.match(new RegExp(`(?<!\\p{L})(?:over|above|mindst)\\s+(?:DKK\\s?|kr\\.?\\s?)?(${NUMBER})(?!\\d)`, 'iu'));
   const over = limit ? parseAmount(limit[1]) : null;
-  if (FREE.test(sentence)) {
-    if (over !== null && over > 0) choices.push({ value: 0, over });
-    // An amount we did not read as a limit may still be one, so plain "free" is not offered.
-    else if (!amounts(sentence).length && !/(?<!\p{L})(over|above|mindst)(?!\p{L})/iu.test(sentence)) choices.push({ value: 0 });
+  if (FREE.test(whole)) {
+    if (over !== null && over > 0) return [{ value: 0, over }];
+    // An amount we did not read as a limit may still be one, so plain "free" is not offered either.
+    return amounts(whole).length || /(?<!\p{L})(over|above|mindst)(?!\p{L})/iu.test(whole) ? [] : [{ value: 0 }];
   }
-  for (const a of amounts(sentence)) if (a.value !== over && !choices.some((c) => c.value === a.value)) choices.push({ value: a.value });
+  for (const a of amounts(sentence)) if (!choices.some((c) => c.value === a.value)) choices.push({ value: a.value });
   return choices.slice(0, 3);
 }
 
@@ -110,18 +115,21 @@ function windowChoices(sentence) {
 }
 
 export function termHints(text, source) {
-  const list = sentences(text), out = [];
+  const list = split(text), out = [];
   for (const [key, matches] of Object.entries(TERM_TOPICS)) {
     const seen = new Set();
-    for (const sentence of list) {
+    for (const { text: sentence, next } of list) {
       if (!matches(sentence)) continue;
       const at = Math.max(0, sentence.search(/retur|return|fragt|levering|shipping|delivery|fortrydelse/iu));
       const shown = quote(sentence, at);
-      if (seen.has(shown)) continue;
-      seen.add(shown);
+      // "Free" often has its condition in the sentence after it, so that one is shown too.
+      const after = key !== 'returnWindow' && next && FREE.test(sentence) ? quote(next, 0) : null;
+      const said = `${shown}\n${after}`;
+      if (seen.has(said)) continue;
+      seen.add(said);
       // A threshold in a sentence about returns usually belongs to delivery, so it is left out.
-      const choices = key === 'returnWindow' ? windowChoices(shown) : key === 'delivery' ? feeChoices(shown) : feeChoices(shown).map(({ value }) => ({ value }));
-      for (const c of choices.length ? choices : [{ value: null }]) out.push(hint(key, shown, c.value, source, c.over ? { over: c.over } : {}));
+      const choices = key === 'returnWindow' ? windowChoices(shown) : key === 'delivery' ? feeChoices(shown, sentence) : feeChoices(shown, sentence).map(({ value }) => ({ value }));
+      for (const c of choices.length ? choices : [{ value: null }]) out.push(hint(key, shown, c.value, source, { ...(c.over ? { over: c.over } : {}), ...(after ? { next: after } : {}) }));
       if (seen.size === PER_KEY) break;
     }
   }

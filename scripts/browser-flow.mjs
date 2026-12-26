@@ -368,6 +368,33 @@ console.log('merge flows passed');
   await p.keyboard.press('Escape');
   assert.match(await p.locator('#compare').textContent(), /confirmed by you/);
   assert.match(await p.locator('#compare').textContent(), /Fri fragt\./, 'the sentence you confirmed stays on the row');
+  // A condition in the next sentence stays beside the figure; an amount beside "free" is no fee.
+  await p.getByRole('button', { name: 'Add product' }).click();
+  await p.locator('#paste summary').click();
+  await field('name').fill('Member pant');
+  await field('shop').fill('Lodge');
+  await field('text').fill('500 kr. Fri fragt. Gælder kun medlemmer\nGratis retur ved køb for 500 kr.');
+  await p.getByRole('button', { name: 'Read pasted text' }).click();
+  await p.waitForFunction(() => !document.querySelector('#add').open);
+  const member = p.locator('#ledger > li', { hasText: 'Member pant' });
+  await member.getByRole('button', { name: /^Confirm 500 DKK as the price/ }).click();
+  assert.match(await member.textContent(), /Gælder kun medlemmer/, 'shown before confirming');
+  await member.getByRole('button', { name: /^Confirm free as delivery/ }).click();
+  assert.match(await member.textContent(), /Delivery free.*Fri fragt\..*Gælder kun medlemmer/, 'and after');
+  assert.equal(await p.getByRole('button', { name: /^Confirm 500 DKK as Cost to return/ }).count(), 0);
+  // With no button to press, the sentence still shows on the row, with a way to type the figure.
+  await p.getByRole('button', { name: 'Add product' }).click();
+  await p.locator('#paste summary').click();
+  await field('name').fill('Limit pant');
+  await field('shop').fill('Depot');
+  await field('text').fill('700 kr. Fri fragt fra 800 kr.');
+  await p.getByRole('button', { name: 'Read pasted text' }).click();
+  await p.waitForFunction(() => !document.querySelector('#add').open);
+  const limit = p.locator('#ledger > li', { hasText: 'Limit pant' });
+  await limit.getByRole('button', { name: /^Confirm 700 DKK as the price/ }).click();
+  assert.match(await limit.textContent(), /Fri fragt fra 800 kr\./, 'the sentence is on the row');
+  assert.equal(await limit.getByRole('button', { name: /^Confirm .* as delivery/ }).count(), 0);
+  assert.equal(await limit.getByRole('button', { name: /^Type the delivery/ }).count(), 1);
   for (const value of ['0', 'false']) {
     await p.goto(`${base}/?differences=${value}`);
     assert.equal(await p.locator('#only-diff').isChecked(), false, value);
