@@ -36,7 +36,7 @@ test('a match by hand keeps the reason there is no product number', () => {
   const [a, b] = views(state);
   merge(state, a.id, b.id, DAY);
   assert.equal(only(state).matches[0].by, 'you');
-  assert.match(only(state).matches[0].note, /no shared product number: a\.example\.com lists 1 \(4006381333931\); b\.example\.com gives none/);
+  assert.match(only(state).matches[0].note, /no shared product number: 1 from a\.example\.com \(4006381333931\); none from b\.example\.com/);
   const other = emptyState();
   importComparison(other, exportComparison(state), DAY);
   assert.deepEqual(only(other).matches.map((m) => m.note), only(state).matches.map((m) => m.note));
@@ -73,7 +73,7 @@ test('swap cost adds what is known and names what is not', () => {
   const offer = { price: 900, currency: 'DKK' };
   assert.deepEqual(replacementCost(offer, { delivery: 39, owned: { returnCost: 49, refund: 700 } }), { parts: [{ key: 'price', label: 'New pair', amount: 900 }, { key: 'delivery', label: 'Delivery', amount: 39, why: 'unknown' }, { key: 'returnCost', label: 'Send old pair back', amount: 49, why: 'not entered' }, { key: 'refund', label: 'Refund for old pair', amount: -700, why: 'not entered' }], total: 288, missing: [] });
   const open = replacementCost(offer, { delivery: undefined, owned: { refund: null, returnCost: 0 } });
-  assert.deepEqual([open.total, open.missing], [900, ['delivery (unknown)', 'refund for old pair (not entered)']]);
+  assert.deepEqual([open.total, open.missing], [900, ['delivery (unknown)', 'refund (not entered)']]);
   assert.equal(replacementCost({ price: 100, currency: 'EUR' }, { owned: {} }), null);
 });
 

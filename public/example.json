@@ -146,8 +146,7 @@
      "id": "da9b1df8-4f8e-43e0-84f2-c3f3335ea73b",
      "key": "delivery",
      "sentence": "(906.298) Kundeservice Fri fragt over 800 DKK",
-     "value": 0,
-     "over": 800,
+     "value": null,
      "shop": "revolutionrace.dk",
      "url": "https://www.revolutionrace.dk/herre/bukser/friluftsbukser-vandrebukser/nordwand-pro-pants-men-2-0",
      "date": "2026-12-25"
@@ -282,8 +281,7 @@
      "id": "b1f56623-e4b9-4449-88ec-f83545fe5095",
      "key": "delivery",
      "sentence": "(906.298) Kundeservice Fri fragt over 800 DKK",
-     "value": 0,
-     "over": 800,
+     "value": null,
      "shop": "revolutionrace.dk",
      "url": "https://www.revolutionrace.dk/herre/bukser/skalbukser/cyclone-zip-up-3l-pants-men",
      "date": "2026-12-25"
@@ -940,7 +938,7 @@
      "id": "b9ac7990-bebd-4f99-8449-8d01e4cc5024",
      "key": "returnCost",
      "sentence": "365 dages bytte Fri fragt og gratis retur",
-     "value": 0,
+     "value": null,
      "shop": "eventyrsport.dk",
      "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
      "date": "2026-12-25"
@@ -949,7 +947,7 @@
      "id": "d27a14a4-81e8-4031-8927-c6e214915bdd",
      "key": "delivery",
      "sentence": "365 dages bytte Fri fragt og gratis retur",
-     "value": 0,
+     "value": null,
      "shop": "eventyrsport.dk",
      "url": "https://www.eventyrsport.dk/produkt/keb-trousers-men-long-herrebukser-0832306489/black-550-747",
      "date": "2026-12-25"
@@ -1087,8 +1085,7 @@
      "id": "a9b7fbe6-6e1f-48fa-9191-3ac5d81ffde6",
      "key": "delivery",
      "sentence": "Fri fragt over 799,- Nem bytteservice",
-     "value": 0,
-     "over": 799,
+     "value": null,
      "shop": "friluftsland.dk",
      "url": "https://www.friluftsland.dk/herre/softshell-bukser/fjallraven-mens-keb-trousers-long",
      "date": "2026-12-25"
@@ -1181,8 +1178,7 @@
      "id": "cd4b317d-44b5-40f3-9ced-41aa0b1508fc",
      "key": "delivery",
      "sentence": "Fri fragt over 799,- Nem bytteservice",
-     "value": 0,
-     "over": 799,
+     "value": null,
      "shop": "friluftsland.dk",
      "url": "https://www.friluftsland.dk/herre/vandtaette-bukser/marmot-mens-precip-eco-pant",
      "date": "2026-12-25"
@@ -1572,7 +1568,7 @@
      "id": "5ced6be8-5605-4c82-8192-5055b0024193",
      "key": "returnCost",
      "sentence": "365 dages bytte Fri fragt og gratis retur",
-     "value": 0,
+     "value": null,
      "shop": "eventyrsport.dk",
      "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
      "date": "2026-12-25"
@@ -1581,7 +1577,7 @@
      "id": "f065572a-ead2-41bd-b9a6-d21841ab9e56",
      "key": "delivery",
      "sentence": "365 dages bytte Fri fragt og gratis retur",
-     "value": 0,
+     "value": null,
      "shop": "eventyrsport.dk",
      "url": "https://www.eventyrsport.dk/produkt/makke-pant-men-long-herrebukser-0722001684/black-109",
      "date": "2026-12-25"

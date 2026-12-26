@@ -38,8 +38,9 @@ Choose **Open the trousers example**, or add a product by its page address or by
 - The example holds prices and facts read on 2026-12-25 from revolutionrace.dk, eventyrsport.dk and
   friluftsland.dk. They go out of date; check the shop before buying.
 - Running text is never turned into a fact. It is shown as a sentence to check, so a new import
-  has many unknowns until you confirm them. The suggestion on a button can be wrong; read the
-  sentence first.
+  has many unknowns until you confirm them. A delivery or return fee gets a button only when the
+  sentence is just its label and figure; otherwise you type it. Read the sentence before you press:
+  a condition may stand elsewhere on the page.
 - Extraction rules are written for Danish and English trouser pages. They record what the page says,
   not whether it is true. Pocket lists may be incomplete.
 - RevolutionRace pages give no size or product number, so size stock there is not confirmed.

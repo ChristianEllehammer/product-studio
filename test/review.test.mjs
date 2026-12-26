@@ -46,9 +46,11 @@ test('2: unclosed tags and comments do not stall extraction', { timeout: 120_000
   for (const junk of ['<a', '<!--', '<script>', '<script type="application/ld+json">']) {
     const html = page({ '@type': 'Product', name: 'Pant' }) + junk.repeat(Math.ceil(200_000 / junk.length));
     const port = await serve(t, { fetchPage: async () => ({ url: URL_, html }) });
-    const started = Date.now();
+    // CPU time of this process, reading thread included: a busy machine does not count as a stall.
+    const started = process.cpuUsage();
     assert.equal((await post(port, [JSON.stringify({ url: URL_ })])).status, 200, junk);
-    assert.ok(Date.now() - started < 3000, `${junk}: ${Date.now() - started} ms`);
+    const { user, system } = process.cpuUsage(started);
+    assert.ok(user + system < 3_000_000, `${junk}: ${Math.round((user + system) / 1000)} ms of CPU`);
   }
 });
 

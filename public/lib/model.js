@@ -22,7 +22,7 @@ export function validGtin(code) {
 // A 12-digit UPC and its 13-digit form with a leading zero are the same number.
 export const gtinKey = (g) => g.padStart(14, '0');
 export const variantKey = (v) => (v.gtin ? `g:${gtinKey(v.gtin)}` : `v:${(v.colour ?? '').toLowerCase()}|${(v.size ?? '').toLowerCase()}`);
-export const emptyProduct = (name, brand) => ({ name, brand: brand ?? null, mpn: null, page: null, via: null, variants: [], offers: [], facts: {}, terms: [], hints: [] });
+export const emptyProduct = (name, brand) => ({ name, brand: brand ?? null, shop: null, mpn: null, page: null, via: null, variants: [], offers: [], facts: {}, terms: [], hints: [] });
 export const CURRENCIES = ['DKK', 'SEK', 'NOK', 'EUR', 'USD', 'GBP'];
 const TERM_KEYS = new Set(TERMS.map(([k]) => k));
 
@@ -57,8 +57,8 @@ export function describeMatch(a, b) {
   if (shared.length) return { by: 'number', note: `shared product number (GTIN) ${shared[0]}${shared.length > 1 ? ` and ${shared.length - 1} more` : ''}` };
   if (matchProducts(a, b) === 'exact') return { by: 'number', note: `same brand and part number ${a.mpn}` };
   const lists = (p) => {
-    const n = numbers(p), shop = shops(p).join(' and ');
-    return n.length ? `${shop} lists ${n.length} (${n.slice(0, 2).join(', ')}${n.length > 2 ? ', …' : ''})` : `${shop} gives none`;
+    const n = numbers(p), shop = [...new Set(p.listings?.map((l) => l.shop) ?? shops(p))].join(' and ') || 'the other listing';
+    return n.length ? `${n.length} from ${shop} (${n.slice(0, 2).join(', ')}${n.length > 2 ? ', …' : ''})` : `none from ${shop}`;
   };
   return { by: 'you', note: `no shared product number: ${lists(a)}; ${lists(b)}. Matched on brand and name only` };
 }
@@ -68,7 +68,7 @@ const canon = (v) => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && 
 const union = (lists, key = canon) => [...new Map(lists.flat().map((x) => [key(x), x])).values()];
 // A price or a shop term belongs to the one listing it was read on; a fact belongs to the product.
 const ofListing = (key) => key === 'price' || TERM_KEYS.has(key);
-const hintWords = (h) => canon([h.key, ofListing(h.key) ? h.lid : null, h.shop, h.sentence, h.value, h.over ?? null, h.currency ?? null]);
+const hintWords = (h) => canon([h.key, ofListing(h.key) ? h.lid : null, h.shop, h.sentence, h.next ?? null, h.value, h.over ?? null, h.currency ?? null]);
 const FACT_KEYS = new Set(FACTS.map(([k]) => k));
 const PARTS = new Set(['material', 'pockets']);
 
@@ -83,7 +83,7 @@ export const shops = (p) => [...new Set([...p.offers, ...p.terms, ...p.hints.fil
 function listingsOf(list) {
   const seen = new Map();
   return list.map((l) => {
-    const shop = [...l.offers, ...l.terms, ...l.hints, ...Object.values(l.facts).flat()][0]?.shop ?? (l.page ? new URL(l.page).hostname.replace(/^www\./, '') : 'pasted text');
+    const shop = l.shop ?? [...l.offers, ...l.terms, ...l.hints, ...Object.values(l.facts).flat()][0]?.shop ?? (l.page ? new URL(l.page).hostname.replace(/^www\./, '') : 'pasted text');
     const slug = l.via === 'page' && l.page ? new URL(l.page).pathname.split('/').filter(Boolean).pop() : null;
     let name = slug ? `${shop} …/${slug}` : `${shop === 'pasted text' ? shop : `${shop}, pasted text`} “${l.name}”`;
     seen.set(name, (seen.get(name) ?? 0) + 1);
@@ -134,7 +134,8 @@ function autoMerge(state, listing, date) {
 }
 
 export function addListing(state, incoming, date) {
-  if (state.listings.some((l) => content(l) === content({ ...incoming, lid: null, group: null }))) return `${incoming.name} is already here.`;
+  const known = state.listings.find((l) => content(l) === content({ ...incoming, lid: null, group: null }));
+  if (known) return `${incoming.name} is already here.`;
   // The same page read again replaces what it said. Your entries and merges are not part of it.
   const at = state.listings.findIndex((l) => samePage(l, incoming));
   if (at >= 0) {
@@ -184,7 +185,7 @@ export function enter(state, productId, entry, at) {
 }
 // Confirming copies the sentence into your own layer, so it stays when the page changes.
 export function confirm(state, productId, hint, date, at, currency = null) {
-  return enter(state, productId, { type: 'confirmed', lid: hint.lid, key: hint.key, shop: hint.shop, value: hint.value, over: hint.over, currency: hint.currency ?? currency, sentence: hint.sentence, url: hint.url, date }, at);
+  return enter(state, productId, { type: 'confirmed', lid: hint.lid, key: hint.key, shop: hint.shop, value: hint.value, over: hint.over, currency: hint.currency ?? currency, sentence: hint.sentence, next: hint.next, url: hint.url, date }, at);
 }
 export function withdraw(state, entryId, at) {
   const entry = state.entries.find((e) => e.id === entryId);
@@ -193,7 +194,7 @@ export function withdraw(state, entryId, at) {
 
 // ---------- what a product says ----------
 
-const fromEntry = (e) => ({ value: e.value, ...(e.over ? { over: e.over } : {}), shop: e.shop, url: e.url, date: e.date, via: e.type === 'typed' ? 'entered by you' : 'confirmed by you', found: e.sentence, entry: e.id, lid: e.lid });
+const fromEntry = (e) => ({ value: e.value, ...(e.over ? { over: e.over } : {}), shop: e.shop, url: e.url, date: e.date, via: e.type === 'typed' ? 'entered by you' : 'confirmed by you', found: e.sentence, ...(e.next ? { next: e.next } : {}), entry: e.id, lid: e.lid });
 
 // Your value wins, then what you confirmed, then the page. Sentences you have not confirmed are
 // never here. Confirmed values from different shops stay side by side.
@@ -219,24 +220,32 @@ export function termOf(p, at, key) {
   return { ...best, ...(older ? { replaces: older } : {}) };
 }
 
-const takenBy = (p) => new Set(p.entries.map((e) => canon([e.key, ofListing(e.key) ? e.lid : null, e.sentence, e.value])));
-const untaken = (p, hints) => { const taken = takenBy(p); return hints.filter((h) => !taken.has(canon([h.key, ofListing(h.key) ? h.lid : null, h.sentence, h.value]))); };
+const takenBy = (p) => new Set(p.entries.map((e) => canon([e.key, ofListing(e.key) ? e.lid : null, e.sentence, e.next ?? null, e.value])));
+const untaken = (p, hints) => { const taken = takenBy(p); return hints.filter((h) => !taken.has(canon([h.key, ofListing(h.key) ? h.lid : null, h.sentence, h.next ?? null, h.value]))); };
 
 // Sentences still waiting for your decision, on one listing or on all of them.
 export function openHints(p, key, lid) {
   return untaken(p, p.hints.filter((h) => h.key === key && (!lid || h.lid === lid)));
 }
 
+// The words you confirmed travel with a suggestion, so their condition is not lost on the way.
+const heard = (term) => {
+  if (term.via !== 'confirmed by you' || !term.found) return {};
+  const words = term.found.startsWith('Same shop said') ? term.next : [term.found, term.next].filter(Boolean).join(' ');
+  return words ? { next: words } : {};
+};
+
 // What another page at the same shop has for a term: a suggestion here, never a fact.
 export function sameShop(all, p, at, key) {
-  if (termOf(p, at, key)) return [];
+  // Pasted text with no shop name is nobody's shop, so it has no neighbour there.
+  if (at.shop === 'pasted text' || termOf(p, at, key)) return [];
   const out = new Map();
   for (const other of all) {
     for (const listing of other.listings) {
       if (listing.lid === at.lid || listing.shop !== at.shop) continue;
       const term = termOf(other, listing, key);
       const source = other.id === p.id ? listing.name : [other.brand, other.name].filter(Boolean).join(' ');
-      if (term) out.set(canon([term.value, term.over ?? null]), { key, lid: at.lid, shop: at.shop, value: term.value, ...(term.over ? { over: term.over } : {}), url: term.url, date: term.date, sentence: `Same shop said this for ${source}`.slice(0, 195) });
+      if (term) out.set(canon([term.value, term.over ?? null]), { key, lid: at.lid, shop: at.shop, value: term.value, ...(term.over ? { over: term.over } : {}), ...heard(term), url: term.url, date: term.date, sentence: `Same shop said this for ${source}`.slice(0, 195) });
     }
   }
   return untaken(p, [...out.values()]);
@@ -250,11 +259,11 @@ export function deliveryFor(p, at, price) {
 
 export const sizesOf = (p) => [...new Set(p.variants.map((v) => v.size).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'da', { numeric: true }));
 
-// Each listing's page offers, except where you have given a price for that listing: your typed
-// price, else the one you confirmed. It never touches another listing's price.
+// Each listing's page offers, except where you have given a price for that listing: then your
+// newest, typed or confirmed. It never touches another listing's price.
 export function allOffers(p) {
   const mine = new Map();
-  for (const e of p.entries.filter((x) => x.key === 'price')) if (!mine.has(e.lid) || (e.type === 'typed' && mine.get(e.lid).type !== 'typed')) mine.set(e.lid, e);
+  for (const e of p.entries.filter((x) => x.key === 'price')) if (!mine.has(e.lid)) mine.set(e.lid, e);
   return [
     ...p.offers.filter((o) => !mine.has(o.lid)),
     ...[...mine.values()].map((e) => ({ lid: e.lid, shop: e.shop, url: e.url, date: e.date, variant: '', price: e.value, currency: e.currency, availability: null, entry: e.id })),
@@ -266,12 +275,23 @@ export function allOffers(p) {
 export function shopOffers(p, size = '') {
   const variants = new Map(p.variants.map((v) => [v.key, v]));
   const lines = new Map();
+  const fits = (offer) => {
+    const own = variants.get(offer.variant)?.size;
+    return !size || !own || own.toLowerCase() === size.trim().toLowerCase();
+  };
+  // A price you give says nothing about stock: that stays what the page says for your size.
+  const pageStock = (lid) => {
+    const page = p.offers.filter((o) => o.lid === lid && fits(o));
+    const availability = ['in stock', null].find((a) => page.some((o) => o.availability === a)) ?? (page.length ? 'out of stock' : null);
+    // The size is only confirmed by an offer that has the status shown.
+    return { availability, size: page.filter((o) => o.availability === availability).map((o) => variants.get(o.variant)?.size).find(Boolean) ?? null };
+  };
   for (const offer of allOffers(p)) {
     const variant = variants.get(offer.variant);
-    if (size && variant?.size && variant.size.toLowerCase() !== size.trim().toLowerCase()) continue;
+    if (!fits(offer)) continue;
     const group = `${offer.lid}\n${offer.shop}\n${offer.currency}`;
     if (!lines.has(group)) lines.set(group, []);
-    lines.get(group).push({ ...offer, size: variant?.size ?? null, colour: variant?.colour ?? null });
+    lines.get(group).push({ ...offer, size: variant?.size ?? null, colour: variant?.colour ?? null, ...(offer.entry ? pageStock(offer.lid) : {}) });
   }
   return [...lines.values()].map((list) => {
     const inStock = list.filter((o) => o.availability !== 'out of stock');
@@ -282,13 +302,15 @@ export function shopOffers(p, size = '') {
       price: cheapest.price, max: Math.max(...use.map((o) => o.price)),
       variant: [cheapest.colour, cheapest.size && `size ${cheapest.size}`].filter(Boolean).join(', '),
       stock: inStock.length ? (inStock.some((o) => o.availability === 'in stock') ? 'in stock' : 'stock unknown') : 'out of stock',
-      sizeConfirmed: !size || list.some((o) => o.size),
+      sizeConfirmed: !size || Boolean(cheapest.size && (cheapest.availability === 'in stock' || !use.some((x) => x.availability === 'in stock'))),
     };
   }).sort((a, b) => (a.stock === 'out of stock') - (b.stock === 'out of stock') || a.price - b.price);
 }
 
 // What swapping costs: new price + delivery + sending the old pair back - the money you get back.
 // An unknown part is never counted as zero; the total then says which part is missing and why.
+// Missing parts, named so that "before …" reads.
+const SHORT = { returnCost: 'return cost', refund: 'refund' };
 export function replacementCost(offer, { delivery, owned, toConfirm = false }) {
   if (!offer || offer.currency !== 'DKK') return null;
   const parts = [
@@ -297,7 +319,7 @@ export function replacementCost(offer, { delivery, owned, toConfirm = false }) {
     { key: 'returnCost', label: 'Send old pair back', amount: owned?.returnCost ?? null, why: 'not entered' },
     { key: 'refund', label: 'Refund for old pair', amount: owned?.refund == null ? null : -owned.refund, why: 'not entered' },
   ];
-  return { parts, total: parts.reduce((sum, p) => sum + (p.amount ?? 0), 0), missing: parts.filter((p) => p.amount === null).map((p) => `${p.label.toLowerCase()} (${p.why})`) };
+  return { parts, total: parts.reduce((sum, p) => sum + (p.amount ?? 0), 0), missing: parts.filter((p) => p.amount === null).map((p) => `${SHORT[p.key] ?? p.label.toLowerCase()} (${p.why})`) };
 }
 
 export function cheapestSwap(p, size, owned, all = []) {
@@ -328,6 +350,7 @@ const knownKey = (k) => (k === 'price' || FACT_KEYS.has(k) || TERM_KEYS.has(k) ?
 export function cleanProduct(p) {
   if (!p || typeof p !== 'object' || !text(p.name)) return null;
   const out = emptyProduct(text(p.name, 160), text(p.brand, 80));
+  out.shop = text(p.shop, 80);
   out.mpn = text(p.mpn, 60);
   out.page = safeUrl(p.page);
   out.via = ['page', 'paste'].includes(p.via) ? p.via : null;
@@ -345,7 +368,7 @@ export function cleanProduct(p) {
   out.hints = list(p.hints, 200).map((h) => {
     const key = knownKey(h.key), value = key && h.value !== null ? valueFor(key, h.value) : null;
     if (!key || !text(h.sentence) || (h.value !== null && value === null)) return null;
-    return { id: text(h.id, 60) ?? crypto.randomUUID(), key, sentence: text(h.sentence, 200), value, ...(amount(h.over) ? { over: h.over } : {}), ...(key === 'price' ? { currency: CURRENCIES.includes(h.currency) ? h.currency : null } : {}), ...source(h) };
+    return { id: text(h.id, 60) ?? crypto.randomUUID(), key, sentence: text(h.sentence, 200), value, ...(text(h.next) ? { next: text(h.next, 1000) } : {}), ...(amount(h.over) ? { over: h.over } : {}), ...(key === 'price' ? { currency: CURRENCIES.includes(h.currency) ? h.currency : null } : {}), ...source(h) };
   }).filter(Boolean);
   return out;
 }
@@ -354,7 +377,7 @@ function cleanEntry(e) {
   const key = knownKey(e.key), value = key ? valueFor(key, e.value) : null;
   if (value === null || !['typed', 'confirmed'].includes(e.type) || !text(e.id, 60) || !text(e.lid, 60)) return null;
   if (key === 'price' && !(CURRENCIES.includes(e.currency) && value > 0)) return null;
-  return { id: e.id.slice(0, 60), lid: e.lid.slice(0, 60), type: e.type, key, value, ...(amount(e.over) ? { over: e.over } : {}), ...(key === 'price' ? { currency: e.currency } : {}), ...source(e), sentence: text(e.sentence, 200), at: Number.isFinite(e.at) ? e.at : 0, off: Number.isFinite(e.off) ? e.off : null };
+  return { id: e.id.slice(0, 60), lid: e.lid.slice(0, 60), type: e.type, key, value, ...(amount(e.over) ? { over: e.over } : {}), ...(key === 'price' ? { currency: e.currency } : {}), ...source(e), sentence: text(e.sentence, 200), ...(text(e.next) ? { next: text(e.next, 1000) } : {}), at: Number.isFinite(e.at) ? e.at : 0, off: Number.isFinite(e.off) ? e.off : null };
 }
 
 export function cleanOwned(o) {
