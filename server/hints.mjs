@@ -6,21 +6,25 @@ import { NUMBER, parseAmount } from '../public/lib/numbers.js';
 const MAX = 195, MAX_NEXT = 400, PER_KEY = 3;
 
 // Sentences, with a lone label ("Vægt") or a lone answer ("Nej") kept beside its neighbour. Each
-// one knows what follows it in its own block, where a condition may stand.
+// one knows what follows it in its own block, where a condition may stand, and whether it was put
+// together from more than one block.
 function split(text) {
   const out = [];
-  let held = '';
+  let held = '', from = 0, to = 0, cell = 0;
   for (const block of text.split(/\n+|\s*[|•·]\s*/)) {
-    const parts = block.split(/(?<=[.!?])(?<!(?<!\p{L})(?:ca|str|approx|inkl|ekskl)\.)\s+(?=[\p{Lu}\d"“])/u).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
-    for (const [i, part] of parts.entries()) {
-      const next = parts[i + 1];
-      if (!held && part.length < 8 && out.length && /^(nej|no|ja|yes|ikke|false|true|none)\b/i.test(part)) { out.at(-1).text += ` ${part}`; out.at(-1).next = next; continue; }
+    // A table cell (¦) does not end the block, but a figure from another cell is another source.
+    const parts = block.split('¦').flatMap((piece) => { const at = ++cell; return piece.split(/(?<=[.!?])(?<!(?<!\p{L})(?:ca|str|approx|inkl|ekskl)\.)\s+(?=[\p{Lu}\d"“])/u).map((p) => ({ part: p.replace(/\s+/g, ' ').trim(), at })).filter((p) => p.part); });
+    for (const [i, { part, at }] of parts.entries()) {
+      const next = parts[i + 1]?.part;
+      if (!held && part.length < 8 && out.length && /^(nej|no|ja|yes|ikke|false|true|none)\b/i.test(part)) { out.at(-1).text += ` ${part}`; out.at(-1).next = next; out.at(-1).joined = true; continue; }
+      if (!held) from = at;
+      to = at;
       held = held ? `${held} ${part}` : part;
       // A short piece without a full stop is a label or a question: its answer follows.
-      if (held.length >= 25 || /[.!]$|\?\s*(?:nej|no|ja|yes)\b.{0,6}$/i.test(held)) { out.push({ text: held, next }); held = ''; }
+      if (held.length >= 25 || /[.!]$|\?\s*(?:nej|no|ja|yes)\b.{0,6}$/i.test(held)) { out.push({ text: held, next, joined: from !== to }); held = ''; }
     }
   }
-  if (held) out.push({ text: held });
+  if (held) out.push({ text: held, joined: from !== to });
   return out;
 }
 export const sentences = (text) => split(text).map((s) => s.text);
@@ -125,7 +129,7 @@ export function termHints(text, source) {
   const list = split(text), out = [];
   for (const [key, matches] of Object.entries(TERM_TOPICS)) {
     const seen = new Set();
-    for (const { text: sentence, next } of list) {
+    for (const { text: sentence, next, joined } of list) {
       if (!matches(sentence)) continue;
       const at = Math.max(0, sentence.search(/retur|return|fragt|levering|shipping|delivery|fortrydelse/iu));
       const shown = quote(sentence, at);
@@ -136,7 +140,7 @@ export function termHints(text, source) {
       const said = `${shown}\n${after}`;
       if (seen.has(said)) continue;
       seen.add(said);
-      const choices = key === 'returnWindow' ? windowChoices(shown) : whole ? feeChoices(key, sentence) : [];
+      const choices = key === 'returnWindow' ? windowChoices(shown) : whole && !joined ? feeChoices(key, sentence) : [];
       for (const c of choices.length ? choices : [{ value: null }]) out.push(hint(key, shown, c.value, source, { ...(c.over ? { over: c.over } : {}), ...(after ? { next: whole ? after : quote(after, 0) } : {}) }));
       if (seen.size === PER_KEY) break;
     }

@@ -98,6 +98,8 @@ function factCell(p, key, label) {
 const termText = (key, term) => (key === 'returnWindow' ? term.value : term.value === 0 ? (term.over ? `free over ${kr(term.over)}` : 'free') : kr(term.value));
 // Sentences suggesting something else than the term that counts.
 const conflicting = (p, key, at, term) => openHints(p, key, at.lid).filter((x) => x.value !== null && (x.value !== term.value || (x.over ?? 0) !== (term.over ?? 0)));
+// A figure you typed replaces no sentence: the page's own stay in view, as they may carry a limit.
+const typed = (term) => term?.via === 'entered by you';
 const replaced = (key, term) => term.replaces && h('span', { class: 'was' }, ` replaces ${termText(key, term.replaces)}`);
 // A figure you confirmed keeps its sentence in view: it may carry a condition.
 const confirmedFrom = (term) => term.via === 'confirmed by you' && term.found && [quoted(term.found, term.next), ' '];
@@ -106,15 +108,15 @@ function termCell(p, key, label) {
   return h('div', { class: 'fact' }, p.listings.map((at) => {
     const term = termOf(p, at, key);
     const waiting = [...openHints(p, key, at.lid), ...sameShop(products, p, at, key)];
-    const shown = term ? conflicting(p, key, at, term)[0] : waiting[0];
-    const rest = waiting.length - (shown ? 1 : 0);
+    const shown = typed(term) ? openHints(p, key, at.lid) : [term ? conflicting(p, key, at, term)[0] : waiting[0]].filter(Boolean);
+    const rest = waiting.length - shown.length;
     const name = nameOf(p, at);
     return h('div', { class: 'term' }, h('span', { class: 'shop' }, name), ' ',
-      term ? h('span', { class: 'value' }, termText(key, term)) : !shown && h('span', { class: 'unknown' }, 'unknown'),
+      term ? h('span', { class: 'value' }, termText(key, term)) : !shown.length && h('span', { class: 'unknown' }, 'unknown'),
       term && h('span', {}, ' ', confirmedFrom(term), sourceLine(term, 'source'), replaced(key, term)),
       term?.entry && undoButton(term.entry, label, p),
-      shown && hintBlock(p, shown, `${label} at ${name}`, term ? 'page also says' : 'check'),
-      h('button', { type: 'button', class: 'mini', 'data-focus': `${p.id}:${key}:${at.lid}`, 'aria-label': `${term || waiting.length ? 'Check or correct' : 'Add'} ${label} at ${name} for ${title(p)}`, onclick: () => openEdit(p.id, key, label, at.lid) }, rest > 0 ? `${rest} more to check` : term || shown ? 'Edit' : 'Add'));
+      shown.map((x) => hintBlock(p, x, `${label} at ${name}`, term ? 'page also says' : 'check')),
+      h('button', { type: 'button', class: 'mini', 'data-focus': `${p.id}:${key}:${at.lid}`, 'aria-label': `${term || waiting.length ? 'Check or correct' : 'Add'} ${label} at ${name} for ${title(p)}`, onclick: () => openEdit(p.id, key, label, at.lid) }, rest > 0 ? `${rest} more to check` : term || shown.length ? 'Edit' : 'Add'));
   }));
 }
 
@@ -164,7 +166,7 @@ function ledgerRow({ p, swap }) {
   const delivery = termOf(p, offer, 'delivery');
   // A sentence with no figure to press still shows while nothing else counts: it says what to type.
   // What this page says comes before a neighbour's figure, which may not hold at this price.
-  const own = delivery ? conflicting(p, 'delivery', offer, delivery) : openHints(p, 'delivery', offer.lid);
+  const own = delivery && !typed(delivery) ? conflicting(p, 'delivery', offer, delivery) : openHints(p, 'delivery', offer.lid);
   const pending = own.find((x) => x.value !== null) ?? own[0] ?? (delivery ? undefined : sameShop(products, p, offer, 'delivery')[0]);
   // Which page and variant the total is for.
   const which = several(p) ? ` · cheapest: ${nameOf(p, offer)}${offer.variant ? `, ${offer.variant}` : ''}` : '';
@@ -176,9 +178,10 @@ function ledgerRow({ p, swap }) {
         offer.max > offer.price ? ` · ${kr(offer.price)}–${kr(offer.max)} by size and colour` : '',
         state.size && !offer.sizeConfirmed ? ` · size ${state.size} not confirmed` : '',
         !several(p) && [offer.entry && undoButton(offer.entry, 'price', p), typeButton(p, p.listings[0], true)]),
+      !several(p) && p.entries.some((e) => e.id === offer.entry && e.type === 'typed') && priceChoices(p, p.listings[0]),
       delivery && h('p', {}, `Delivery ${termText('delivery', delivery)}: `, confirmedFrom(delivery), sourceLine(delivery, 'source'), replaced('delivery', delivery), delivery.entry && undoButton(delivery.entry, 'delivery', p)),
-      pending && hintBlock(p, pending, `delivery at ${nameOf(p, offer)}`, delivery ? 'page also says' : 'delivery, check'),
-      pending?.value === null && h('button', { type: 'button', class: 'mini', 'data-focus': `${p.id}:delivery:${offer.lid}:row`, 'aria-label': `Type the delivery at ${nameOf(p, offer)} for ${title(p)}`, onclick: () => openEdit(p.id, 'delivery', 'Delivery cost', offer.lid) }, 'Type the delivery')),
+      (typed(delivery) ? own : [pending].filter(Boolean)).map((x) => hintBlock(p, x, `delivery at ${nameOf(p, offer)}`, delivery ? 'page also says' : 'delivery, check')),
+      !delivery && pending?.value === null && h('button', { type: 'button', class: 'mini', 'data-focus': `${p.id}:delivery:${offer.lid}:row`, 'aria-label': `Type the delivery at ${nameOf(p, offer)} for ${title(p)}`, onclick: () => openEdit(p.id, 'delivery', 'Delivery cost', offer.lid) }, 'Type the delivery')),
     several(p) && h('div', { class: 'more' }, priceList(p, offers)),
     matched);
 }
@@ -255,6 +258,7 @@ function openEdit(id, key, label, lid) {
   input.value = p ? '' : owned.facts[key] ?? '';
   input.required = Boolean(p);
   $('#edit-label').textContent = key === 'price' ? 'Your price' : money ? 'Your figure, DKK' : p ? 'Your value' : 'Value (empty to clear)';
+  $('#edit-over').hidden = !p || key !== 'delivery';
   $('#edit-currency').hidden = key !== 'price';
   $('#edit-form').elements.currency.required = key === 'price';
   $('#edit-url').hidden = !p || key === 'price';
@@ -285,11 +289,16 @@ $('#edit-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const { id, key, lid, shop } = editing;
   const value = event.target.elements.value.value.trim();
+  const over = key === 'delivery' ? event.target.elements.over.value.trim() : '';
+  if (id && over && Number(value) !== 0) {
+    $('#edit-error').textContent = 'A limit goes with free delivery. Enter 0 as your figure, or clear the limit.';
+    return;
+  }
   if (!id) {
     if (value) owned.facts[key] = value.slice(0, 200); else delete owned.facts[key];
   } else {
     const figure = key === 'price' || key === 'delivery' || key === 'returnCost';
-    enter(state, id, { type: 'typed', lid, key, shop: shop ?? 'you', value: figure ? Number(value) : value, currency: key === 'price' ? event.target.elements.currency.value : null, url: safeUrl(event.target.elements.url.value), date: today() }, Date.now());
+    enter(state, id, { type: 'typed', lid, key, shop: shop ?? 'you', value: figure ? Number(value) : value, ...(over ? { over: Number(over) } : {}), currency: key === 'price' ? event.target.elements.currency.value : null, url: safeUrl(event.target.elements.url.value), date: today() }, Date.now());
   }
   $('#edit').close();
   say('Saved.');

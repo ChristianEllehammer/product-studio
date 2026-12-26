@@ -197,3 +197,24 @@ test('size and stock come from the same offer, also with a typed price', () => {
 test('blocks about other things are not this product’s specification', () => {
   for (const cls of ['product__list', 'product__grid', 'product__item', 'recently-viewed', 'sidst-sete', 'you-may-also-like', 'tilbehør', 'size-guide', 'navigation']) assert.equal(under(cls).facts.weight, undefined, cls);
 });
+
+// Ninth round.
+test('a size is confirmed by the cheapest offer itself', () => {
+  const state = stateWith(model.cleanProduct(fromHtml(`<script type="application/ld+json">${JSON.stringify({ '@type': 'ProductGroup', name: 'Ridge', hasVariant: [['Blue', null, 400], ['Black', '50', 500]].map(([color, size, price]) => ({ '@type': 'Product', name: 'Ridge', color, ...(size ? { size } : {}), offers: { '@type': 'Offer', price, priceCurrency: 'DKK', availability: stock('InStock') } })) })}</script>`, 'https://shop.example.com/ridge', DAY)));
+  const [line] = model.shopOffers(model.views(state)[0], '50');
+  assert.deepEqual([line.price, line.sizeConfirmed], [400, false]);
+});
+
+test('a label and a figure from different blocks give no button', () => {
+  const page = (body) => fromHtml(`<script type="application/ld+json">{"@type":"Product","name":"Ridge"}</script><p>Alt om bukserne her.</p>${body}`, 'https://shop.example.com/p', DAY);
+  for (const l of [page('<ul><li>Levering</li></ul><p>499 kr.</p>'), page('<table><tr><td>Levering</td><td>39 kr.</td></tr></table>'), paste('Levering\n499 kr.', 'Ridge', 'Cabin')]) {
+    assert.ok(terms(l).length, 'the sentence stays');
+    assert.deepEqual(terms(l).filter((h) => h.value !== null), []);
+  }
+  assert.deepEqual(figures('Levering 499 kr.'), [[499, null]]);
+});
+
+test('a wrapper named only product is not this product’s specification', () => {
+  for (const cls of ['product', 'produkt', 'col product']) assert.equal(under(cls).facts.weight, undefined, cls);
+  assert.equal(under('product-specs').facts.weight?.[0].value, '400 g');
+});

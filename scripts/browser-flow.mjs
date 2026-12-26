@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from '../server/server.mjs';
 import { trimForExample } from './trim-example.mjs';
+import { fromHtml } from '../server/extract.mjs';
 
 const live = process.argv.includes('--live');
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -129,11 +130,24 @@ assert.equal(await nordwand.getByRole('button', { name: /^Confirm .* as delivery
 await click(nordwand.getByRole('button', { name: /^Type the delivery/ }));
 await click(page.locator('#edit-form [name=value]'));
 await page.keyboard.type('0', { delay: 60 });
+await click(page.locator('#edit-form [name=over]'));
+await page.keyboard.type('800', { delay: 60 });
 await click(page.locator('#edit').getByRole('button', { name: 'Save' }));
+assert.match(await nordwand.textContent(), /Delivery free over 800 kr.*Fri fragt over 800 DKK/, 'the limit counts and the sentence stays');
 assert.doesNotMatch(await page.locator('#ledger').textContent(), /Same shop said/, 'a row with its own sentence is not offered a neighbour’s figure');
 assert.match(await nordwand.locator('.total').textContent(), /all in/);
 await scrollTo(nordwand);
 await pause(2500);
+// Below the typed limit the delivery is unknown again.
+await click(nordwand.getByRole('button', { name: /^Type the price/ }));
+await click(page.locator('#edit-form [name=value]'));
+await page.keyboard.type('700', { delay: 60 });
+await page.locator('#edit-form [name=currency]').selectOption('DKK');
+await click(page.locator('#edit').getByRole('button', { name: 'Save' }));
+assert.match(await nordwand.locator('.total').textContent(), /Incomplete.*delivery/);
+await pause(2000);
+await click(nordwand.getByRole('button', { name: /^Undo your price/ }));
+assert.match(await nordwand.locator('.total').textContent(), /all in/);
 // Hint two: what the page says about stretch.
 await scrollTo(page.locator('#facts'), 'start');
 await pause(2000);
@@ -298,6 +312,41 @@ await mergeFlow({}, {});
 await mergeFlow({ shop: 'Cabin', url: 'https://cabin.example.com/a' }, { shop: 'Cabin', url: 'https://cabin.example.com/b' }, { terms: true });
 console.log('merge flows passed');
 
+// ---- a typed delivery takes the limit a button would have stored ----
+{
+  const p = await seeded({});
+  const offer = (size, price) => ({ '@type': 'Product', name: 'Limit', size, offers: { '@type': 'Offer', price, priceCurrency: 'DKK', availability: 'https://schema.org/InStock' } });
+  const product = fromHtml(`<script type="application/ld+json">${JSON.stringify({ '@type': 'ProductGroup', name: 'Two size pant', hasVariant: [offer('50', 850), offer('52', 700)] })}</script><p>Kundeservice Fri fragt over 800 kr.</p>`, 'https://madeup.example.com/p', '2026-01-02');
+  await p.route('**/api/import', (route) => route.fulfill({ json: { product } }));
+  await p.getByRole('button', { name: 'Add product' }).click();
+  await p.getByLabel('Product page address').first().fill('https://madeup.example.com/p');
+  await p.getByRole('button', { name: 'Fetch facts' }).click();
+  await p.waitForFunction(() => !document.querySelector('#add').open);
+  await p.locator('#owned-form [name=size]').fill('50');
+  const row = p.locator('#ledger > li', { hasText: 'Two size pant' });
+  const open = () => p.locator('#compare').getByRole('button', { name: /Delivery cost at madeup\.example\.com for Two size pant/ }).click();
+  const save = async (value, over) => {
+    await p.locator('#edit-form [name=value]').fill(value);
+    await p.locator('#edit-form [name=over]').fill(over);
+    await p.locator('#edit').getByRole('button', { name: 'Save' }).click();
+  };
+  await open();
+  assert.equal(await p.locator('#edit-form [name=value]').inputValue() + await p.locator('#edit-form [name=over]').inputValue(), '', 'nothing is filled in from the sentence');
+  await save('39', '800');
+  assert.match(await p.locator('#edit-error').textContent(), /limit goes with free delivery/);
+  assert.ok(await p.locator('#edit').evaluate((d) => d.open), 'nothing was saved');
+  await save('0', '');
+  for (const where of [row, p.locator('#compare')]) assert.match(await where.textContent(), /Kundeservice Fri fragt over 800 kr\./, 'typing does not hide the sentence');
+  await open();
+  await save('0', '800');
+  assert.match(await row.locator('.total').textContent(), /199 kr all in/, 'above the limit delivery counts');
+  await p.locator('#owned-form [name=size]').fill('52');
+  assert.match(await row.locator('.total').textContent(), /before delivery/, 'below it delivery is unknown');
+  await p.locator('#compare').getByRole('button', { name: /Cost to return at madeup/ }).click();
+  assert.ok(await p.locator('#edit-over').isHidden(), 'only delivery has a limit');
+  await p.context().close();
+}
+
 // ---- a refused page leads to paste; confirming keeps your place; the filter is in the address ----
 {
   const p = await seeded({});
@@ -421,6 +470,11 @@ console.log('merge flows passed');
   assert.match(await limit.textContent(), /Fri fragt fra 800 kr\./, 'the sentence is on the row');
   assert.equal(await limit.getByRole('button', { name: /^Confirm .* as delivery/ }).count(), 0);
   assert.equal(await limit.getByRole('button', { name: /^Type the delivery/ }).count(), 1);
+  await limit.getByRole('button', { name: /^Type the price/ }).click();
+  await p.locator('#edit-form [name=value]').fill('650');
+  await p.locator('#edit-form [name=currency]').selectOption('DKK');
+  await p.locator('#edit').getByRole('button', { name: 'Save' }).click();
+  assert.equal(await limit.getByRole('button', { name: /^Confirm 800 DKK as the price/ }).count(), 1, 'a typed price does not hide the other amounts found');
   for (const value of ['0', 'false']) {
     await p.goto(`${base}/?differences=${value}`);
     assert.equal(await p.locator('#only-diff').isChecked(), false, value);

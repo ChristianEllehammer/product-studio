@@ -18,7 +18,9 @@ const clean = (s, max = 200) => decodeEntities(s ?? '').replace(/\s+/g, ' ').tri
 const RAW = new Set(['script', 'style', 'noscript', 'svg', 'template']);
 // A block element ends a statement. Table cells and inline elements do not.
 const BLOCK = /^<\/?(?:h[1-6]|p|li|ul|ol|section|article|tr|div|header|nav|footer|button)(?![a-z])/i;
-function scan(html) {
+// Cells matter only to the shop terms: a label in one and a figure in another make no button.
+const CELL = /^<(?:td|th|dt|dd)(?![a-z])/i;
+function scan(html, cells = false) {
   const text = [], scripts = [], rows = [], headings = [];
   const table = tableReader(rows, headings);
   const say = (s) => { text.push(s); table.text(s); };
@@ -39,6 +41,7 @@ function scan(html) {
     if (end < 0) { say(html.slice(open)); break; }
     at = end + 1;
     if (BLOCK.test(html.slice(open, open + 12))) text.push('| ');
+    else if (cells && CELL.test(html.slice(open, open + 5))) text.push('¦ ');
     const name = html.slice(open + 1, open + 12).match(/^[a-z]+/i)?.[0].toLowerCase();
     table.tag(html.slice(open, Math.min(end, open + 400)));
     if (!RAW.has(name)) continue;
@@ -55,7 +58,7 @@ function scan(html) {
 
 // Between a specification heading and its table only empty wrappers are expected.
 const WRAPPER = new Set(['div', 'section', 'span', 'br', 'hr']);
-const CARD = /\s(?:class|id|aria-label|data-[a-z-]+)\s*=\s*["'][^"']*(?:card|kort|relat|other|andre|similar|lignende|recommend|anbefal|teaser|tile|slider|carousel|swiper|review|anmeld|compar|upsell|recently[-_]*viewed|sidst[-_]*sete|you[-_]*may[-_]*also[-_]*like|tilbehør|size[-_]*guide|navigation|cross[-_]*sell|bundle|suggest|recs|accessor|also[-_]*bought|cart|footer|products|produkter|(?:product|produkt)[-_]*(?:list|grid|item|row))/i;
+const CARD = /\s(?:class|id|aria-label|data-[a-z-]+)\s*=\s*["'][^"']*(?:(?<![^"'\s])(?:product|produkt)(?![^"'\s])|card|kort|relat|other|andre|similar|lignende|recommend|anbefal|teaser|tile|slider|carousel|swiper|review|anmeld|compar|upsell|recently[-_]*viewed|sidst[-_]*sete|you[-_]*may[-_]*also[-_]*like|tilbehør|size[-_]*guide|navigation|cross[-_]*sell|bundle|suggest|recs|accessor|also[-_]*bought|cart|footer|products|produkter|(?:product|produkt)[-_]*(?:list|grid|item|row))/i;
 
 // Headings, and specification rows with the table they sit in: <tr> with a name cell and one value
 // cell, <dt>/<dd> pairs, and the same written with role="row". Other cell counts are not read.
@@ -232,7 +235,7 @@ export class ExtractError extends Error {}
 // A shop's own page about returns or delivery, for terms the product page does not state.
 // What it says is shown as hints.
 export function termsFromHtml(html, url, date) {
-  const hints = termHints(decodeEntities(scan(html).text), { shop: shopName(url), url, date });
+  const hints = termHints(decodeEntities(scan(html, true).text), { shop: shopName(url), url, date });
   if (!hints.length) throw new ExtractError('Nothing about returns or delivery was found on that page. You can enter the terms yourself.');
   return hints;
 }
@@ -292,7 +295,7 @@ export function fromHtml(html, url, date) {
   // Some shops leave list marks like "\*" in the description.
   const description = decodeEntities(String(data.description ?? '').slice(0, 8000)).replace(/(?:\\+\*?)+/g, ' | ');
   // Product claims are looked for only in the description and specification section.
-  product.hints = [...doubtful.values(), ...terms.doubts.map((d) => ({ id: crypto.randomUUID(), ...d, ...source })), ...rowHints(rows.filter((r) => !r.own), source), ...factHints(`${description}\n${specSection(page.replace(/\s+/g, ' '))}`, source), ...termHints(page, source)];
+  product.hints = [...doubtful.values(), ...terms.doubts.map((d) => ({ id: crypto.randomUUID(), ...d, ...source })), ...rowHints(rows.filter((r) => !r.own), source), ...factHints(`${description}\n${specSection(page.replace(/\s+/g, ' '))}`, source), ...termHints(decodeEntities(scan(html, true).text), source)];
   return product;
 }
 
@@ -307,6 +310,6 @@ export function fromText(input, { name, brand, shop, url, date }) {
   product.page = url || null;
   product.via = 'paste';
   product.shop = source.shop;
-  product.hints = [...priceHints(text, source), ...factHints(text, source), ...termHints(text, source)];
+  product.hints = [...priceHints(text, source), ...factHints(text, source), ...termHints(decodeEntities(scan(input.slice(0, 200_000), true).text).slice(0, 60_000), source)];
   return product;
 }

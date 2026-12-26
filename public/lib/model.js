@@ -302,7 +302,7 @@ export function shopOffers(p, size = '') {
       price: cheapest.price, max: Math.max(...use.map((o) => o.price)),
       variant: [cheapest.colour, cheapest.size && `size ${cheapest.size}`].filter(Boolean).join(', '),
       stock: inStock.length ? (inStock.some((o) => o.availability === 'in stock') ? 'in stock' : 'stock unknown') : 'out of stock',
-      sizeConfirmed: !size || use.some((o) => o.size && (o.availability === 'in stock' || !use.some((x) => x.availability === 'in stock'))),
+      sizeConfirmed: !size || Boolean(cheapest.size && (cheapest.availability === 'in stock' || !use.some((x) => x.availability === 'in stock'))),
     };
   }).sort((a, b) => (a.stock === 'out of stock') - (b.stock === 'out of stock') || a.price - b.price);
 }
