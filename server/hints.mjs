@@ -14,7 +14,7 @@ function split(text) {
   // HTML line breaks can wrap a sentence. A standalone heading, however, cannot
   // give a price to a number on the following line.
   const withLineBreaks = text.replace(/\s*\f\s*/g, '\f')
-    .replace(/(^|[\n|•·\f])([ \t]*(?:levering|fragt|shipping|delivery|retur|return)[ \t]*:?)(?=\f)\f/gi, '$1$2\n')
+    .replace(/(^|[\n|•·\f]|[.!?][ \t]+)([ \t]*(?:levering|fragt|shipping|delivery|retur|return)[ \t]*:?)(?=\f)\f/gi, '$1$2\n')
     .replace(/\f/g, ' ');
   for (const block of withLineBreaks.split(/\n+|\s*[|•·]\s*/)) {
     const parts = block.split(/(?<=[.!?])(?<!(?<!\p{L})(?:ca|str|approx|inkl|ekskl)\.)\s+(?=[\p{Lu}\d"“])/u).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
