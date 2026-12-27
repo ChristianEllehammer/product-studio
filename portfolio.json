@@ -2,7 +2,7 @@
   "name": "Product Studio",
   "summary": { "en": "Compares products across brands and shops, and works out what it costs to swap something you are returning.", "da": "Sammenligner produkter på tværs af mærker og butikker og regner ud, hvad det koster at bytte noget, du sender retur." },
   "stage": "prototype",
-  "highlight": { "en": "If a shop's page cannot be read automatically, you can paste its text instead.", "da": "Kan en butiks side ikke læses automatisk, kan du selv sætte teksten ind." },
-  "updated": "2026-12-26",
+  "highlight": { "en": "Compare alternative delivery fees and conditions alongside the fee you confirmed.", "da": "Se alternative fragtpriser og vilkår ved siden af den pris, du har bekræftet." },
+  "updated": "2026-12-27",
   "code": "https://github.com/ChristianEllehammer/product-studio"
 }

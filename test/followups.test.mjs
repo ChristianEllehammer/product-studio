@@ -207,11 +207,20 @@ test('a size is confirmed by the cheapest offer itself', () => {
 
 test('a label and a figure from different blocks give no button', () => {
   const page = (body) => fromHtml(`<script type="application/ld+json">{"@type":"Product","name":"Ridge"}</script><p>Alt om bukserne her.</p>${body}`, 'https://shop.example.com/p', DAY);
-  for (const l of [page('<ul><li>Levering</li></ul><p>499 kr.</p>'), paste('Levering\n499 kr.', 'Ridge', 'Cabin')]) {
+  for (const l of [page('<ul><li>Levering</li></ul><p>499 kr.</p>'), page('<p>Levering<br>499 kr.</p>'), page('<p>Levering:<br>499 kr.</p>'), page('<p>Læs mere om varen. Levering<br>499 kr.</p>'), page('<p>Læs mere om varen.&nbsp;Levering<br>499 kr.</p>'), paste('Levering\n499 kr.', 'Ridge', 'Cabin')]) {
     assert.ok(terms(l).length, 'the sentence stays');
     assert.deepEqual(terms(l).filter((h) => h.value !== null), []);
   }
   assert.deepEqual(figures('Levering 499 kr.'), [[499, null]]);
+  for (const gap of ['', '\n']) {
+    const [delivery] = terms(page(`<p>Fragt 39 kr.<br>${gap}Kun i dag.</p>`));
+    assert.equal(delivery.value, 39);
+    assert.equal(delivery.next, 'Kun i dag.');
+  }
+  for (const [html, value, over] of [['Fragt 39<br>kr.', 39, null], ['Fri fragt ved køb<br>over 399 kr.', 0, 399], ['Gratis levering ved køb over<br>399 kr.', 0, 399]]) {
+    const [delivery] = terms(page(`<p>${html}</p>`));
+    assert.deepEqual([delivery.value, delivery.over ?? null], [value, over]);
+  }
 });
 
 test('a wrapper named only product is not this product’s specification', () => {

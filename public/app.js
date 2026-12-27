@@ -96,8 +96,7 @@ function factCell(p, key, label) {
 }
 
 const termText = (key, term) => (key === 'returnWindow' ? term.value : term.value === 0 ? (term.over ? `free over ${kr(term.over)}` : 'free') : kr(term.value));
-// Sentences not saying what the term that counts says, or with nothing to press.
-const conflicting = (p, key, at, term) => openHints(p, key, at.lid).filter((x) => x.value !== term.value || (x.over ?? 0) !== (term.over ?? 0));
+const differentFigure = (hint, term) => hint.value !== null && (hint.value !== term.value || (hint.over ?? 0) !== (term.over ?? 0));
 // A figure you typed replaces no sentence: the page's own stay in view, as they may carry a limit.
 const typed = (term) => term?.via === 'entered by you';
 const replaced = (key, term) => term.replaces && h('span', { class: 'was' }, ` replaces ${termText(key, term.replaces)}`);
@@ -108,7 +107,8 @@ function termCell(p, key, label) {
   return h('div', { class: 'fact' }, p.listings.map((at) => {
     const term = termOf(p, at, key);
     const waiting = [...openHints(p, key, at.lid), ...sameShop(products, p, at, key)];
-    const shown = typed(term) ? openHints(p, key, at.lid).slice(0, 3) : [term ? conflicting(p, key, at, term)[0] : waiting[0]].filter(Boolean);
+    const otherFigure = term && waiting.find((hint) => differentFigure(hint, term));
+    const shown = typed(term) ? waiting.slice(0, 3) : [...new Set([waiting[0], otherFigure].filter(Boolean))];
     const rest = waiting.length - shown.length;
     const name = nameOf(p, at);
     return h('div', { class: 'term' }, h('span', { class: 'shop' }, name), ' ',
@@ -166,11 +166,14 @@ function ledgerRow({ p, swap }) {
   const delivery = termOf(p, offer, 'delivery');
   // A sentence with no figure to press still shows while nothing else counts: it says what to type.
   // What this page says comes before a neighbour's figure, which may not hold at this price.
-  const own = delivery && !typed(delivery) ? conflicting(p, 'delivery', offer, delivery) : openHints(p, 'delivery', offer.lid);
-  const pending = own.find((x) => x.value !== null) ?? own[0] ?? (delivery ? undefined : sameShop(products, p, offer, 'delivery')[0]);
+  const own = openHints(p, 'delivery', offer.lid);
+  const pending = delivery ? undefined : own.find((x) => x.value !== null) ?? own[0] ?? sameShop(products, p, offer, 'delivery')[0];
   // The other sentences stay beside the suggested one, as any of them may be its condition.
   const waiting = [...new Set([pending, ...own])].filter(Boolean);
-  const onRow = waiting.slice(0, 3), more = waiting.length - onRow.length;
+  const otherFigure = delivery && waiting.find((hint) => differentFigure(hint, delivery));
+  const onRow = waiting.slice(0, 3);
+  if (otherFigure && !onRow.includes(otherFigure)) onRow[onRow.length - 1] = otherFigure;
+  const more = waiting.length - onRow.length;
   // Which page and variant the total is for.
   const which = several(p) ? ` · cheapest: ${nameOf(p, offer)}${offer.variant ? `, ${offer.variant}` : ''}` : '';
   return h('li', {}, head,
@@ -183,8 +186,8 @@ function ledgerRow({ p, swap }) {
         !several(p) && [offer.entry && undoButton(offer.entry, 'price', p), typeButton(p, p.listings[0], true)]),
       delivery && h('p', {}, `Delivery ${termText('delivery', delivery)}: `, confirmedFrom(delivery), sourceLine(delivery, 'source'), replaced('delivery', delivery), delivery.entry && undoButton(delivery.entry, 'delivery', p)),
       onRow.map((x) => hintBlock(p, x, `delivery at ${nameOf(p, offer)}`, delivery ? 'page also says' : 'delivery, check')),
-      more > 0 && h('button', { type: 'button', class: 'mini', 'data-focus': `${p.id}:delivery:${offer.lid}:row`, 'aria-label': `Check or correct delivery at ${nameOf(p, offer)} for ${title(p)}`, onclick: () => openEdit(p.id, 'delivery', 'Delivery cost', offer.lid) }, `${more} more to check`),
-      !delivery && pending?.value === null && h('button', { type: 'button', class: 'mini', 'data-focus': `${p.id}:delivery:${offer.lid}:row`, 'aria-label': `Type the delivery at ${nameOf(p, offer)} for ${title(p)}`, onclick: () => openEdit(p.id, 'delivery', 'Delivery cost', offer.lid) }, 'Type the delivery')),
+      more > 0 && h('button', { type: 'button', class: 'mini', 'data-focus': `${p.id}:delivery:${offer.lid}:row:more`, 'aria-label': `Check or correct delivery at ${nameOf(p, offer)} for ${title(p)}`, onclick: () => openEdit(p.id, 'delivery', 'Delivery cost', offer.lid) }, `${more} more to check`),
+      !delivery && pending?.value === null && h('button', { type: 'button', class: 'mini', 'data-focus': `${p.id}:delivery:${offer.lid}:row:type`, 'aria-label': `Type the delivery at ${nameOf(p, offer)} for ${title(p)}`, onclick: () => openEdit(p.id, 'delivery', 'Delivery cost', offer.lid) }, 'Type the delivery')),
     several(p) && h('div', { class: 'more' }, priceList(p, offers)),
     matched);
 }

@@ -11,7 +11,12 @@ const MAX = 195, MAX_NEXT = 400, PER_KEY = 3;
 function split(text) {
   const out = [];
   let held = '', joined = false;
-  for (const block of text.split(/\n+|\s*[|•·]\s*/)) {
+  // HTML line breaks can wrap a sentence. A standalone heading, however, cannot
+  // give a price to a number on the following line.
+  const withLineBreaks = text.replace(/\s*\f\s*/g, '\f')
+    .replace(/(^|[\n|•·\f]|[.!?][^\S\n\f]+)([^\S\n\f]*(?:levering|fragt|shipping|delivery|retur|return)[^\S\n\f]*:?)(?=\f)\f/gi, '$1$2\n')
+    .replace(/\f/g, ' ');
+  for (const block of withLineBreaks.split(/\n+|\s*[|•·]\s*/)) {
     const parts = block.split(/(?<=[.!?])(?<!(?<!\p{L})(?:ca|str|approx|inkl|ekskl)\.)\s+(?=[\p{Lu}\d"“])/u).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
     for (const [i, part] of parts.entries()) {
       const next = parts[i + 1];
