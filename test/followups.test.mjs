@@ -212,9 +212,15 @@ test('a label and a figure from different blocks give no button', () => {
     assert.deepEqual(terms(l).filter((h) => h.value !== null), []);
   }
   assert.deepEqual(figures('Levering 499 kr.'), [[499, null]]);
-  const [delivery] = terms(page('<p>Fragt 39 kr.<br>Kun i dag.</p>'));
-  assert.equal(delivery.value, 39);
-  assert.equal(delivery.next, 'Kun i dag.');
+  for (const gap of ['', '\n']) {
+    const [delivery] = terms(page(`<p>Fragt 39 kr.<br>${gap}Kun i dag.</p>`));
+    assert.equal(delivery.value, 39);
+    assert.equal(delivery.next, 'Kun i dag.');
+  }
+  for (const [html, value, over] of [['Fragt 39<br>kr.', 39, null], ['Fri fragt ved køb<br>over 399 kr.', 0, 399]]) {
+    const [delivery] = terms(page(`<p>${html}</p>`));
+    assert.deepEqual([delivery.value, delivery.over ?? null], [value, over]);
+  }
 });
 
 test('a wrapper named only product is not this product’s specification', () => {

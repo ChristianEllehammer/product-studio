@@ -428,6 +428,14 @@ console.log('merge flows passed');
     assert.deepEqual(await look(p), after, text);
     await p.context().close();
   }
+  const crowded = await open({});
+  await paste(crowded, 'Fee Pant', '1000 kr.\nFri fragt. Kun i dag. Fri fragt. Kun for medlemmer. Fri fragt. Kun online. Gratis levering. Fragt 49 kr.', { shop: 'Outlet' });
+  await crowded.getByRole('button', { name: /^Confirm 1,000 DKK as the price/ }).click();
+  const ledger = crowded.locator('#ledger');
+  await ledger.getByRole('button', { name: /^Confirm free as delivery/ }).first().click();
+  assert.ok(await ledger.getByRole('button', { name: /^Confirm 49 DKK as delivery/ }).isVisible());
+  await crowded.context().close();
+
   // A typed figure replaces no sentence: three are shown, the rest one press away.
   const p = await open({});
   await paste(p, 'Fee Pant', `1000 kr.\n${F1}\n${F2}\n${F3}\nFragt 39 kr.`, { shop: 'Outlet' });

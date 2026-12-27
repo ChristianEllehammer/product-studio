@@ -170,7 +170,10 @@ function ledgerRow({ p, swap }) {
   const pending = delivery ? undefined : own.find((x) => x.value !== null) ?? own[0] ?? sameShop(products, p, offer, 'delivery')[0];
   // The other sentences stay beside the suggested one, as any of them may be its condition.
   const waiting = [...new Set([pending, ...own])].filter(Boolean);
-  const onRow = waiting.slice(0, 3), more = waiting.length - onRow.length;
+  const otherFigure = delivery && waiting.find((hint) => differentFigure(hint, delivery));
+  const onRow = waiting.slice(0, 3);
+  if (otherFigure && !onRow.includes(otherFigure)) onRow[onRow.length - 1] = otherFigure;
+  const more = waiting.length - onRow.length;
   // Which page and variant the total is for.
   const which = several(p) ? ` · cheapest: ${nameOf(p, offer)}${offer.variant ? `, ${offer.variant}` : ''}` : '';
   return h('li', {}, head,
