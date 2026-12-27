@@ -12,11 +12,13 @@ function split(text) {
   const out = [];
   let held = '', joined = false;
   for (const block of text.split(/\n+|\s*[|•·]\s*/)) {
-    const parts = block.split(/(?<=[.!?])(?<!(?<!\p{L})(?:ca|str|approx|inkl|ekskl)\.)\s+(?=[\p{Lu}\d"“])/u).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
-    for (const [i, part] of parts.entries()) {
-      const next = parts[i + 1];
+    const parts = block.split('\f').flatMap((line, lineIndex) =>
+      line.split(/(?<=[.!?])(?<!(?<!\p{L})(?:ca|str|approx|inkl|ekskl)\.)\s+(?=[\p{Lu}\d"“])/u).map((part) => part.replace(/\s+/g, ' ').trim()).filter(Boolean)
+        .map((text, index) => ({ text, startsLine: lineIndex > 0 && index === 0 })));
+    for (const [i, { text: part, startsLine }] of parts.entries()) {
+      const next = parts[i + 1]?.text;
       if (!held && part.length < 8 && out.length && /^(nej|no|ja|yes|ikke|false|true|none)\b/i.test(part)) { out.at(-1).text += ` ${part}`; out.at(-1).next = next; continue; }
-      joined ||= Boolean(held) && !i;
+      joined ||= Boolean(held) && (!i || startsLine);
       held = held ? `${held} ${part}` : part;
       // A short piece without a full stop is a label or a question: its answer follows.
       if (held.length >= 25 || /[.!]$|\?\s*(?:nej|no|ja|yes)\b.{0,6}$/i.test(held)) { out.push({ text: held, next, joined }); held = ''; joined = false; }

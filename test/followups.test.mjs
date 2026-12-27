@@ -207,11 +207,14 @@ test('a size is confirmed by the cheapest offer itself', () => {
 
 test('a label and a figure from different blocks give no button', () => {
   const page = (body) => fromHtml(`<script type="application/ld+json">{"@type":"Product","name":"Ridge"}</script><p>Alt om bukserne her.</p>${body}`, 'https://shop.example.com/p', DAY);
-  for (const l of [page('<ul><li>Levering</li></ul><p>499 kr.</p>'), paste('Levering\n499 kr.', 'Ridge', 'Cabin')]) {
+  for (const l of [page('<ul><li>Levering</li></ul><p>499 kr.</p>'), page('<p>Levering<br>499 kr.</p>'), paste('Levering\n499 kr.', 'Ridge', 'Cabin')]) {
     assert.ok(terms(l).length, 'the sentence stays');
     assert.deepEqual(terms(l).filter((h) => h.value !== null), []);
   }
   assert.deepEqual(figures('Levering 499 kr.'), [[499, null]]);
+  const [delivery] = terms(page('<p>Fragt 39 kr.<br>Kun i dag.</p>'));
+  assert.equal(delivery.value, 39);
+  assert.equal(delivery.next, 'Kun i dag.');
 });
 
 test('a wrapper named only product is not this product’s specification', () => {

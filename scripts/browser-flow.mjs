@@ -417,12 +417,14 @@ console.log('merge flows passed');
     [`${F1}\nFragt 39 kr.`, '39 DKK', [['Fragt 39 kr.', F1], [F1]], [[F1], [F1]]],
     [`${members}\nFri fragt.`, 'free', [['Fri fragt.', members], [members]], [[members], [members]]],
     ['Fragt 39 kr.', '39 DKK', [['Fragt 39 kr.'], ['Fragt 39 kr.']], [[], []]],
+    [`${F1}\nFragt 49 kr.\nFragt 39 kr.`, '39 DKK', [['Fragt 49 kr.', F1, 'Fragt 39 kr.'], [F1]], [[F1, 'Fragt 49 kr.'], [F1, 'Fragt 49 kr.']]],
+    ['Fri fragt. Kun i dag. Fri fragt. Kun for medlemmer.', 'free', [['Fri fragt.', 'Fri fragt.'], ['Fri fragt.']], [['Fri fragt.'], ['Fri fragt.']]],
   ]) {
     const p = await open({});
     await paste(p, 'Fee Pant', `1000 kr.\n${text}`, { shop: 'Outlet' });
     await p.getByRole('button', { name: /^Confirm 1,000 DKK as the price/ }).click();
     assert.deepEqual(await look(p), before, text);
-    await p.locator('#ledger').getByRole('button', { name: new RegExp(`^Confirm ${button} as delivery`) }).click();
+    await p.locator('#ledger').getByRole('button', { name: new RegExp(`^Confirm ${button} as delivery`) }).first().click();
     assert.deepEqual(await look(p), after, text);
     await p.context().close();
   }

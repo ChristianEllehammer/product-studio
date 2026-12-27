@@ -40,6 +40,8 @@ function scan(html) {
     at = end + 1;
     if (BLOCK.test(html.slice(open, open + 12))) text.push('| ');
     const name = html.slice(open + 1, open + 12).match(/^[a-z]+/i)?.[0].toLowerCase();
+    // Keep soft line breaks distinct so hints can show following conditions.
+    if (name === 'br') text.push('\f');
     table.tag(html.slice(open, Math.min(end, open + 400)));
     if (!RAW.has(name)) continue;
     const closing = new RegExp(`</${name}(?![a-z])`, 'gi');
