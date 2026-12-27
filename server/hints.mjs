@@ -11,16 +11,17 @@ const MAX = 195, MAX_NEXT = 400, PER_KEY = 3;
 function split(text) {
   const out = [];
   let held = '', joined = false;
-  for (const block of text.replace(/\s*\f\s*/g, '\f').split(/\n+|\s*[|•·]\s*/)) {
-    const parts = block.split('\f').flatMap((line, lineIndex) =>
-      line.split(/(?<=[.!?])(?<!(?<!\p{L})(?:ca|str|approx|inkl|ekskl)\.)\s+(?=[\p{Lu}\d"“])/u).map((part) => part.replace(/\s+/g, ' ').trim()).filter(Boolean)
-        .map((text, index) => ({ text, startsLine: lineIndex > 0 && index === 0 })));
-    for (const [i, { text: part, startsLine }] of parts.entries()) {
-      const next = parts[i + 1]?.text;
+  // HTML line breaks can wrap a sentence. A standalone heading, however, cannot
+  // give a price to a number on the following line.
+  const withLineBreaks = text.replace(/\s*\f\s*/g, '\f')
+    .replace(/(^|[\n|•·\f])([ \t]*(?:levering|fragt|shipping|delivery|retur|return)[ \t]*:?)(?=\f)\f/gi, '$1$2\n')
+    .replace(/\f/g, ' ');
+  for (const block of withLineBreaks.split(/\n+|\s*[|•·]\s*/)) {
+    const parts = block.split(/(?<=[.!?])(?<!(?<!\p{L})(?:ca|str|approx|inkl|ekskl)\.)\s+(?=[\p{Lu}\d"“])/u).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    for (const [i, part] of parts.entries()) {
+      const next = parts[i + 1];
       if (!held && part.length < 8 && out.length && /^(nej|no|ja|yes|ikke|false|true|none)\b/i.test(part)) { out.at(-1).text += ` ${part}`; out.at(-1).next = next; continue; }
-      // A bare heading on its own HTML line does not price the next line.
-      const heading = /^(?:levering|fragt|shipping|delivery|retur|return)$/i.test(held);
-      joined ||= Boolean(held) && (!i || (startsLine && heading));
+      joined ||= Boolean(held) && !i;
       held = held ? `${held} ${part}` : part;
       // A short piece without a full stop is a label or a question: its answer follows.
       if (held.length >= 25 || /[.!]$|\?\s*(?:nej|no|ja|yes)\b.{0,6}$/i.test(held)) { out.push({ text: held, next, joined }); held = ''; joined = false; }
